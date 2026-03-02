@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asset Allocation Dashboard v4</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+.topbar{background:#1e293b;border-bottom:1px solid #334155;padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.topbar h1{font-size:16px;font-weight:700;color:#f1f5f9}
+.topbar .sub{font-size:11px;color:#64748b;margin-left:2px}
+.tabs{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+.tabs button{background:transparent;border:none;color:#94a3b8;padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;transition:all .15s}
+.tabs button:hover{background:#334155;color:#e2e8f0}
+.tabs button.active{background:#3b82f6;color:#fff;font-weight:600}
+.data-btn{background:#065f46;border:1px solid #10b981;color:#6ee7b7;padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600}
+.data-btn:hover{background:#047857}
+.data-btn.fetching{background:#1e3a8a;border-color:#3b82f6;color:#93c5fd}
+.hz-bar{background:#1e293b;border-bottom:1px solid #2d3748;padding:7px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hz-bar span{font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.hz-btn{background:#0f172a;border:1px solid #334155;color:#94a3b8;padding:4px 10px;border-radius:5px;font-size:11px;cursor:pointer;transition:all .15s}
+.hz-btn:hover{border-color:#3b82f6;color:#93c5fd}
+.hz-btn.active{background:#1d4ed8;border-color:#3b82f6;color:#fff;font-weight:600}
+.hz-rat{font-size:10px;color:#475569;margin-left:8px;font-style:italic;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tab-panel{display:none;padding:16px;max-width:1440px;margin:0 auto}
+.tab-panel.active{display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px}
+.ctitle{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+/* HEADLINE */
+.hl-card{background:linear-gradient(135deg,#1e3a5f,#1e293b);border:1px solid #2563eb;border-radius:12px;padding:18px 22px;margin-bottom:16px}
+.hl-stance{font-size:12px;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.hl-text{font-size:19px;font-weight:700;color:#f1f5f9;line-height:1.35;margin-bottom:8px}
+.hl-sub{font-size:12px;color:#94a3b8;line-height:1.5}
+.hl-meta{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.badge{background:#1d4ed8;color:#bfdbfe;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px}
+.badge.bear{background:#7f1d1d;color:#fca5a5}
+.badge.live{background:#064e3b;color:#6ee7b7;border:1px solid #10b981}
+/* SCORECARD */
+.zrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #162032}
+.zrow:last-child{border-bottom:none}
+.zlabel{font-size:11px;color:#94a3b8;width:150px;flex-shrink:0;line-height:1.3}
+.zow{font-size:10px;font-weight:700;width:120px;flex-shrink:0}
+.ztrack{flex:1;height:9px;background:#0f172a;border-radius:5px;position:relative;overflow:hidden}
+.zfill{height:100%;border-radius:5px;position:absolute;top:0;transition:all .4s}
+.zmid{position:absolute;left:50%;top:0;width:1px;height:100%;background:#334155}
+.zval{font-size:11px;font-weight:700;width:48px;text-align:right;flex-shrink:0}
+.zconf{font-size:9px;width:60px;text-align:right;flex-shrink:0}
+.zlive{font-size:8px;font-weight:700;padding:1px 4px;border-radius:3px;background:#064e3b;color:#6ee7b7;border:1px solid #10b981;margin-left:2px;flex-shrink:0}
+/* CONVICTION */
+.conv{background:#1e293b;border-radius:10px;padding:14px;border-left:4px solid #22c55e;margin-bottom:8px}
+.conv.bear{border-left-color:#ef4444}
+.conv-rank{font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:3px}
+.conv-title{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:3px}
+.conv-z{font-size:11px;margin-bottom:6px}
+.conv-why{font-size:11px;color:#94a3b8;line-height:1.55}
+.conv-src{font-size:9px;color:#475569;margin-top:5px;font-style:italic}
+/* PORTFOLIO */
+.ptf-row{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.ptf-asset{font-size:10px;color:#94a3b8;width:100px;flex-shrink:0}
+.ptf-bw{flex:1;height:7px;background:#0f172a;border-radius:3px;overflow:hidden}
+.ptf-bar{height:100%;border-radius:3px;transition:width .4s}
+.ptf-pct{font-size:10px;font-weight:700;width:34px;text-align:right}
+.ptf-d{font-size:9px;width:36px;text-align:right}
+/* CANVAS */
+canvas{display:block;width:100%;border-radius:6px}
+/* SIGNAL ROWS */
+.srow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #162032}
+.scat{font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;color:#fff;flex-shrink:0;width:16px;text-align:center}
+.sname{font-size:11px;color:#94a3b8;flex:1}
+.sslider{flex:1;-webkit-appearance:none;height:4px;border-radius:2px;background:#334155;outline:none;cursor:pointer}
+.sslider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#3b82f6;cursor:pointer}
+.szval{font-size:11px;font-weight:700;width:44px;text-align:right}
+.slive-dot{width:6px;height:6px;border-radius:50%;background:#10b981;flex-shrink:0}
+.smanual-dot{width:6px;height:6px;border-radius:50%;background:#475569;flex-shrink:0;border:1px solid #64748b}
+/* INDICATORS */
+.ind-table{width:100%;border-collapse:collapse;font-size:11px}
+.ind-table th{text-align:left;color:#64748b;font-weight:600;padding:7px 10px;border-bottom:1px solid #334155;text-transform:uppercase;font-size:10px;letter-spacing:.4px}
+.ind-table td{padding:7px 10px;border-bottom:1px solid #162032;color:#e2e8f0;vertical-align:top}
+.ind-table tr:hover td{background:#162032}
+.sig-bull{background:#14532d;color:#86efac;font-size:9px;font-weight:600;padding:2px 6px;border-radius:8px}
+.sig-bear{background:#7f1d1d;color:#fca5a5;font-size:9px;font-weight:600;padding:2px 6px;border-radius:8px}
+.sig-neut{background:#1e3a3a;color:#6ee7b7;font-size:9px;font-weight:600;padding:2px 6px;border-radius:8px}
+/* HEATMAP */
+.hmap{border-collapse:collapse;font-size:10px;width:100%}
+.hmap th{padding:5px 7px;font-size:9px;color:#64748b;font-weight:600;text-transform:uppercase;white-space:nowrap}
+.hmap td{padding:5px 7px;text-align:center;font-weight:700;font-size:11px;border:1px solid #0f172a}
+/* DATA PANEL */
+.data-panel{position:fixed;top:0;right:0;width:420px;height:100vh;background:#1e293b;border-left:1px solid #334155;z-index:1000;overflow-y:auto;padding:20px;transform:translateX(100%);transition:transform .3s}
+.data-panel.open{transform:translateX(0)}
+.dp-close{position:absolute;top:12px;right:12px;background:transparent;border:none;color:#64748b;font-size:18px;cursor:pointer}
+.dp-title{font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:4px}
+.dp-sub{font-size:11px;color:#64748b;margin-bottom:16px;line-height:1.5}
+.dp-input{width:100%;background:#0f172a;border:1px solid #334155;color:#e2e8f0;padding:8px 12px;border-radius:6px;font-size:12px;outline:none;margin-bottom:8px;font-family:monospace}
+.dp-input:focus{border-color:#3b82f6}
+.dp-fetch-btn{width:100%;background:#1d4ed8;border:none;color:#fff;padding:10px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:16px}
+.dp-fetch-btn:hover{background:#2563eb}
+.dp-fetch-btn:disabled{background:#334155;color:#64748b;cursor:not-allowed}
+.dp-status-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #162032;font-size:11px}
+.dp-status-row:last-child{border-bottom:none}
+.dp-ok{color:#22c55e}
+.dp-err{color:#ef4444}
+.dp-pend{color:#64748b}
+.dp-zval{font-size:10px;font-weight:700}
+/* METHODOLOGY */
+.meth-h2{font-size:14px;font-weight:700;color:#60a5fa;margin:16px 0 8px;padding-bottom:5px;border-bottom:1px solid #334155}
+.meth-table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px}
+.meth-table th{text-align:left;color:#64748b;font-weight:600;padding:6px 9px;border-bottom:1px solid #334155;font-size:10px;text-transform:uppercase}
+.meth-table td{padding:6px 9px;border-bottom:1px solid #162032;color:#cbd5e1;vertical-align:top}
+.meth-note{font-size:11px;color:#64748b;line-height:1.6;margin:6px 0 12px}
+/* AC VIEWS */
+.ac-card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px}
+.ac-title{font-size:13px;font-weight:700;color:#f1f5f9;margin-bottom:3px}
+.ac-ow{font-size:12px;font-weight:600;margin-bottom:8px}
+.ac-mrow{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #162032;font-size:11px}
+.ac-mrow:last-child{border-bottom:none}
+/* FRESHNESS */
+.fresh-bar{background:#162032;border-radius:6px;padding:8px 14px;margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px}
+.fresh-dot{width:8px;height:8px;border-radius:50%;background:#10b981;flex-shrink:0}
+.fresh-dot.stale{background:#f59e0b}
+.fresh-dot.manual{background:#475569}
+.du{color:#22c55e;font-size:9px} .dd{color:#ef4444;font-size:9px} .df{color:#475569;font-size:9px}
+
+.tt-wrap{position:relative;cursor:default}
+.tt-wrap:hover .tt-box{display:block}
+.tt-box{display:none;position:absolute;z-index:200;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px 12px;
+  min-width:180px;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none}
+.tt-box::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  border:5px solid transparent;border-top-color:#334155}
+.tt-row{display:flex;justify-content:space-between;gap:12px;padding:2px 0;font-size:10px;border-bottom:1px solid #162032}
+.tt-row:last-child{border-bottom:none}
+</style></head>
+<body>
+<div class="topbar">
+  <h1>Asset Allocation Dashboard <span class="sub">v4</span></h1>
+  <div id="freshBadge" style="font-size:10px;color:#64748b">No live data loaded</div>
+  <div class="tabs">
+    <button class="active" onclick="switchTab('dashboard',this)">Dashboard</button>
+    <button onclick="switchTab('signals',this)">Signals</button>
+    <button onclick="switchTab('history',this)">History</button>
+    <button onclick="switchTab('indicators',this)">Indicators</button>
+    <button onclick="switchTab('assetclass',this)">Asset Views</button>
+    <button onclick="switchTab('methodology',this)">Methodology</button>
+  </div>
+  <button class="data-btn" id="dataBtn" onclick="toggleDataPanel()">⚡ Live Data</button>
+</div>
+<div class="hz-bar">
+  <span>Horizon:</span>
+  <button class="hz-btn" onclick="setHz('3m',this)">3M</button>
+  <button class="hz-btn" onclick="setHz('6m',this)">6M</button>
+  <button class="hz-btn active" onclick="setHz('1y',this)">1Y</button>
+  <button class="hz-btn" onclick="setHz('3y',this)">3Y</button>
+  <button class="hz-btn" onclick="setHz('5y',this)">5Y</button>
+  <button class="hz-btn" onclick="setHz('10y',this)">10Y</button>
+  <span class="hz-rat" id="hzRat"></span>
+</div>
+
+<!-- DATA PANEL -->
+<div class="data-panel" id="dataPanel">
+  <button class="dp-close" onclick="toggleDataPanel()">✕</button>
+  <div class="dp-title">⚡ Live Data Feed</div>
+  <div class="dp-sub">Enter your free FRED API key to pull live macro signals.<br>
+    Get a key at <strong style="color:#60a5fa">fred.stlouisfed.org/api/key/</strong> (takes 30 seconds).<br>
+    ETF-based signals use Yahoo Finance (requires local server).</div>
+  <input class="dp-input" id="fredKey" placeholder="Enter FRED API key (32 chars)..." oninput="saveFredKey()">
+  <button class="dp-fetch-btn" id="fetchBtn" onclick="fetchAllLive()">Fetch Live Data from FRED</button>
+  <div style="font-size:10px;color:#475569;margin-bottom:12px">
+    💡 Open via <strong>python -m http.server 8080</strong> for full ETF data (Yahoo Finance)
+  </div>
+  <div class="ctitle">Fetch Status</div>
+  <div id="dpStatus"></div>
+</div>
+
+<!-- TABS -->
+<div id="tab-dashboard" class="tab-panel active">
+  <div id="freshBar" class="fresh-bar" style="display:none"></div>
+  <div id="hlCard" class="hl-card"></div>
+  <div class="grid2" style="margin-bottom:14px">
+    <div class="card"><div class="ctitle">Allocation Scorecard — Z-Score (σ)</div><div id="scorecard"></div></div>
+    <div><div class="ctitle" style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">Top Conviction Signals</div><div id="conviction"></div></div>
+  </div>
+  <div class="ctitle" style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">Model Portfolio Tilts (Signal-Driven)</div>
+  <div class="grid3" id="ptfGrid"></div>
+  <div class="card" style="margin-top:14px">
+    <div class="ctitle">Cross-Horizon Z-Score Heatmap</div>
+    <div style="overflow-x:auto"><table class="hmap" id="heatmap"></table></div>
+  </div>
+</div>
+
+<div id="tab-signals" class="tab-panel">
+  <div class="grid2">
+    <div class="card">
+      <div class="ctitle">Signal Inputs &nbsp;<span style="font-size:9px;color:#475569">🟢 = Live FRED &nbsp; ⚫ = Manual</span></div>
+      <div style="font-size:10px;color:#475569;margin-bottom:10px">Sliders show Z-scores (±3σ). Live signals auto-update on fetch; manual signals editable below.</div>
+      <div id="signalRows"></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">Horizon Weights — <span id="hzWtLabel" style="color:#60a5fa"></span></div>
+      <div id="hzWtViz"></div>
+      <div class="ctitle" style="margin-top:14px">Academic Rationale</div>
+      <div id="hzAcad" style="font-size:11px;color:#94a3b8;line-height:1.6"></div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-history" class="tab-panel">
+  <div class="card" style="margin-bottom:12px">
+    <div class="ctitle">10-Year Market History — Select Series</div>
+    <div id="histBtns" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px"></div>
+    <canvas id="histCanvas" height="220"></canvas>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="ctitle">Valuation Z-Composite (10Y)</div><canvas id="valCanvas" height="150"></canvas></div>
+    <div class="card"><div class="ctitle">Sentiment Z-Composite (10Y)</div><canvas id="sentCanvas" height="150"></canvas></div>
+  </div>
+</div>
+
+<div id="tab-indicators" class="tab-panel">
+  <div class="card">
+    <div class="ctitle">All Indicators &nbsp;<span style="font-size:9px;color:#475569">🟢 Live &nbsp; ⚫ Manual</span></div>
+    <div style="display:flex;gap:8px;margin-bottom:8px"><button onclick="sortInd('z')" style="background:#1e293b;border:1px solid #334155;color:#60a5fa;padding:4px 10px;border-radius:5px;font-size:10px;cursor:pointer;font-weight:600">Sort by Z ↕</button><button onclick="sortInd('absz')" style="background:#1e293b;border:1px solid #334155;color:#f59e0b;padding:4px 10px;border-radius:5px;font-size:10px;cursor:pointer;font-weight:600">Sort by |Z| (conviction) ↕</button><button onclick="sortInd('dim')" style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:4px 10px;border-radius:5px;font-size:10px;cursor:pointer;font-weight:600">Group by Dimension</button></div><input id="indSearch" type="text" placeholder="Search indicators, dimensions, categories..." style="width:100%;background:#0f172a;border:1px solid #334155;color:#e2e8f0;padding:7px 12px;border-radius:6px;font-size:11px;margin-bottom:10px;outline:none">
+    <table class="ind-table"><thead><tr><th onclick="sortInd('name')" style="cursor:pointer;user-select:none">Indicator ↕</th><th onclick="sortInd('dim')"  style="cursor:pointer;user-select:none">Dimension ↕</th><th onclick="sortInd('cat')"  style="cursor:pointer;user-select:none">Cat ↕</th><th onclick="sortInd('z')"    style="cursor:pointer;user-select:none;color:#60a5fa">Z-Score ↕</th><th>Favors (vs)</th><th onclick="sortInd('absz')" style="cursor:pointer;user-select:none;color:#f59e0b">Current Reading ↕</th><th>Data</th><th>Source</th></tr></thead><tbody id="indBody"></tbody></table>
+  </div>
+</div>
+
+<div id="tab-assetclass" class="tab-panel">
+  <div style="font-size:11px;color:#64748b;margin-bottom:12px">Horizon: <strong id="acHzLbl" style="color:#60a5fa"></strong></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px" id="acGrid"></div>
+</div>
+
+<div id="tab-methodology" class="tab-panel">
+  <div class="card">
+    <div class="meth-h2">Framework Overview</div>
+    <p class="meth-note">A quantitative multi-asset allocation framework across <strong>12 dimensions</strong> and <strong>6 time horizons</strong>. All signals are normalized to Z-scores using 10-year rolling distributions. The composite Z for each dimension uses academically-grounded weights that differentiate sharply by horizon — momentum dominates at 3M, valuation dominates at 10Y. Live signals are pulled from FRED in real time; ETF-based signals use Yahoo Finance or manual override.</p>
+    <div class="meth-h2">Z-Score Normalization</div>
+    <p class="meth-note">Z = (x − μ₁₂₀) / σ₁₂₀, where μ and σ are estimated from the trailing 120-month (10-year) window. Winsorized at ±3σ. Composite: Z_dim = Σ(w_cat × Z_sig) / Σw_cat, where w_cat = horizon weight for that signal's category (F/S/V/M).</p>
+    <div class="meth-h2">Horizon Weights</div>
+    <table class="meth-table"><thead><tr><th>Horizon</th><th>F%</th><th>S%</th><th>V%</th><th>M%</th><th>Dominant Factor</th><th>Key Reference</th></tr></thead><tbody id="methHzBody"></tbody></table>
+    <div class="meth-h2">Signal Definitions by Dimension</div>
+    <div id="methDims"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DIMENSIONS — 12 total
+// ═══════════════════════════════════════════════════════
+var DIMS = [
+  {id:'sb', label:'Stocks vs Bonds',          bull:'Equities',         bear:'Bonds'},
+  {id:'us', label:'US vs Non-US Equity',      bull:'US Equity',        bear:'Non-US Equity'},
+  {id:'gv', label:'Growth vs Value',          bull:'Growth',           bear:'Value'},
+  {id:'gc', label:'Cyclicals vs Defensives',  bull:'Cyclicals',        bear:'Defensives'},
+  {id:'sc', label:'Large vs Small Cap',       bull:'Small Cap',        bear:'Large Cap'},
+  {id:'du', label:'Duration',                 bull:'Long Duration',    bear:'Short Duration'},
+  {id:'cr', label:'Credit (HY vs IG)',        bull:'High Yield',       bear:'Invest. Grade'},
+  {id:'em', label:'EM vs DM ex-USA',          bull:'EM Equity',        bear:'DM ex-USA'},
+  {id:'el', label:'EM Local vs Hard Currency',bull:'EM Local Ccy',     bear:'EM Hard Ccy'},
+  {id:'ca', label:'Commodities',              bull:'Commodities',      bear:'Cash/Bonds'},
+  {id:'uv', label:'USD Views',                bull:'USD Strength',     bear:'USD Weakness'},
+  {id:'av', label:'Alternatives & Vol',       bull:'Risk-On Alts',     bear:'Defensive Alts'}
+];
+
+// ═══════════════════════════════════════════════════════
+// HORIZONS — academically differentiated
+// ═══════════════════════════════════════════════════════
+var HORIZONS = {
+  '3m':  {label:'3-Month Tactical',  wF:10,wS:40,wV:5, wM:45,
+    rat:'Momentum (45%) + Sentiment (40%) dominate 3M. Jegadeesh & Titman (1993): 3–12M price momentum; Baker & Wurgler (2006): survey/fund-flow signals lead 1–3M. Valuation irrelevant near-term.',
+    acad:'Jegadeesh & Titman (1993), Baker & Wurgler (2006), Moskowitz & Grinblatt (1999)'},
+  '6m':  {label:'6-Month Tactical',  wF:15,wS:35,wV:10,wM:40,
+    rat:'Momentum still dominant at 6M. Sentiment fades. Earnings revision cycles (F) begin influencing as they lead ~2Q.',
+    acad:'Asness, Moskowitz & Pedersen (2013), Ritter (1991), Hvidkjaer (2008)'},
+  '1y':  {label:'1-Year Cyclical',   wF:25,wS:20,wV:25,wM:30,
+    rat:'Balanced mix. Business cycle fundamentals and valuation both matter at 1Y. Earnings cycles average 12–18M. Momentum decays but persists.',
+    acad:'Fama & French (1989), Lettau & Ludvigson (2001), Campbell & Shiller (1988)'},
+  '3y':  {label:'3-Year Cyclical',   wF:35,wS:8, wV:45,wM:12,
+    rat:'Valuation dominates at 3Y: Fama & French (1988) R² rises to 40% for D/P ratio at 3Y horizon. Fundamentals via credit/earnings cycles. Momentum decays to noise.',
+    acad:'Fama & French (1988), Shiller (1981), Cochrane (2011), Graham & Dodd'},
+  '5y':  {label:'5-Year Strategic',  wF:22,wS:5, wV:65,wM:8,
+    rat:'Valuation is the primary 5Y predictor: CAPE R²~0.60 at 5–7Y horizon (Shiller). Sentiment adds nothing. Fundamental earnings trajectory matters at 5Y.',
+    acad:'Shiller (1981), Campbell & Shiller (1998), Dimson, Marsh & Staunton (2002)'},
+  '10y': {label:'10-Year Secular',   wF:18,wS:2, wV:75,wM:5,
+    rat:'Valuation completely dominates: CAPE explains ~70% of 10Y real equity returns. Sentiment and momentum contribute nothing at decade horizon.',
+    acad:'Shiller (1981, 2015), GMO 7-Year Asset Class Forecast, Research Affiliates RAFI'}
+};
+
+// ═══════════════════════════════════════════════════════
+// SIGNALS — 5 per dimension × 12 = 60 total
+// cat: F=Fundamental S=Sentiment V=Valuation M=Momentum
+// fredId: FRED series ID (if live-fetchable)
+// ═══════════════════════════════════════════════════════
+var SIGNALS = [
+  // STOCKS vs BONDS
+  {id:'erp',  dimId:'sb',cat:'V',name:'Equity Risk Premium',    z:1.2, fredId:null,      src:'FRED DGS10/DFII10, Bloomberg',      desc:'Earnings yield minus 10Y real yield. Above median = equity-positive.'},
+  {id:'cape', dimId:'sb',cat:'V',name:'CAPE (Shiller P/E)',     z:-1.0,fredId:null,      src:'Shiller Online Data, Multpl.com',   desc:'S&P 500 CAPE at ~32x vs 16x mean. Long-run headwind.'},
+  {id:'ism',  dimId:'sb',cat:'F',name:'ISM Mfg PMI',            z:0.4, fredId:'NAPM',    src:'ISM/FRED NAPM',                     desc:'PMI above 50 signals expansion, supports equities.'},
+  {id:'yc',   dimId:'sb',cat:'F',name:'Yield Curve (10Y-2Y)',   z:-0.3,fredId:'T10Y2Y',  src:'FRED T10Y2Y',                       desc:'Slope of yield curve. Negative slope = recessionary signal.'},
+  {id:'csp',  dimId:'sb',cat:'F',name:'IG Credit Spread',       z:0.3, fredId:'BAMLC0A0CM',src:'FRED/ICE BofA BAMLC0A0CM',       desc:'IG OAS near historical median — modest risk-on signal.'},
+
+  // US vs NON-US
+  {id:'usdm', dimId:'us',cat:'M',name:'USD Momentum (12M)',     z:0.5, fredId:'DTWEXBGS',src:'FRED DTWEXBGS',                     desc:'USD broad index 12M change. Strong USD correlates with US equity outperformance.'},
+  {id:'repe', dimId:'us',cat:'V',name:'US/EAFE Relative P/E',  z:-1.1,fredId:null,      src:'MSCI, FactSet, Bloomberg',          desc:'US P/E at 60% premium to MSCI EAFE — historically mean-reverts.'},
+  {id:'reps', dimId:'us',cat:'F',name:'Relative EPS Revisions', z:0.7, fredId:null,      src:'FactSet Earnings Insight, IBES',    desc:'US forward EPS revisions running above international peers.'},
+  {id:'caid', dimId:'us',cat:'F',name:'Composite Activity Diff',z:0.3, fredId:null,      src:'OECD CLI, Bloomberg Economics',     desc:'US composite leading indicator above G7 average.'},
+  {id:'ermv', dimId:'us',cat:'M',name:'US/EAFE Rel. Momentum',  z:0.4, fredId:null,      src:'MSCI Total Return Indices',         desc:'US relative price momentum vs MSCI EAFE over 3M and 12M.'},
+
+  // GROWTH vs VALUE (new dimension)
+  {id:'gvmo', dimId:'gv',cat:'M',name:'Growth/Value Rel. Return',z:0.3,fredId:null,     src:'Yahoo Finance IVW/IVE',             desc:'12M relative return of growth ETF vs value ETF.'},
+  {id:'gvpe', dimId:'gv',cat:'V',name:'Growth P/E Premium',     z:-0.8,fredId:null,      src:'FactSet, Bloomberg, S&P Indices',   desc:'Growth P/E premium vs value. Elevated premium = headwind for growth.'},
+  {id:'gvrt', dimId:'gv',cat:'F',name:'Rate Sensitivity Factor',z:-0.5,fredId:'DFF',     src:'FRED DFF (Fed Funds Rate)',         desc:'Rising rates historically favor value over growth (duration argument).'},
+  {id:'gveg', dimId:'gv',cat:'F',name:'EPS Growth Differential', z:0.4,fredId:null,      src:'FactSet, IBES/Refinitiv',           desc:'Growth sector EPS revisions relative to value sector.'},
+  {id:'gvql', dimId:'gv',cat:'F',name:'Quality Factor (ROE diff)',z:0.2,fredId:null,      src:'Fama-French factor library, AQR',   desc:'ROE differential between growth and value composites.'},
+
+  // CYCLICALS vs DEFENSIVES
+  {id:'pmis', dimId:'gc',cat:'F',name:'PMI Surprise Index',     z:0.6, fredId:null,      src:'Citi Economic Surprise, Bloomberg', desc:'Positive economic surprises favor cyclicals over defensives.'},
+  {id:'cimp', dimId:'gc',cat:'F',name:'Credit Impulse',         z:0.3, fredId:null,      src:'Goldman Sachs, BIS, FRED LOANS',    desc:'Change in new credit as % GDP. Positive impulse leads cyclicals 6–9M.'},
+  {id:'vixts',dimId:'gc',cat:'S',name:'VIX Term Structure',     z:0.8, fredId:'VIXCLS',  src:'CBOE via FRED VIXCLS',              desc:'VIX contango (spot < futures) = risk appetite = favor cyclicals.'},
+  {id:'erb',  dimId:'gc',cat:'F',name:'EPS Revision Breadth',   z:0.5, fredId:null,      src:'FactSet, IBES, Bloomberg',          desc:'% analysts raising estimates minus lowering. Positive favors cyclicals.'},
+  {id:'hysp', dimId:'gc',cat:'V',name:'HY Spread Level',        z:0.4, fredId:'BAMLH0A0HYM2',src:'FRED/ICE BofA HY OAS',         desc:'HY spreads <400bps historically support cyclical outperformance.'},
+
+  // LARGE vs SMALL CAP
+  {id:'crco', dimId:'sc',cat:'F',name:'Credit Conditions (SLOOS)',z:-0.4,fredId:null,    src:'Fed SLOOS Survey, Bloomberg',       desc:'Tighter credit conditions hurt small caps disproportionately.'},
+  {id:'ismb', dimId:'sc',cat:'F',name:'NFIB Small Biz Optimism', z:-0.3,fredId:null,    src:'NFIB Research Foundation',          desc:'NFIB optimism leads small cap earnings 2–3 quarters.'},
+  {id:'rspe', dimId:'sc',cat:'V',name:'Russell/S&P Relative P/E',z:0.6, fredId:null,    src:'FactSet, Russell Indexes',          desc:'Small cap relative P/E near historical discount — valuation support.'},
+  {id:'liqp', dimId:'sc',cat:'V',name:'Liquidity Premium (Amihud)',z:-0.2,fredId:null,  src:'Amihud (2002), CRSP, TAQ',          desc:'Small cap liquidity premium compressed — modest headwind.'},
+  {id:'russ', dimId:'sc',cat:'M',name:'Russell 2000 Momentum',   z:-0.5,fredId:null,    src:'Russell 2000 Total Return, MSCI',   desc:'Small cap relative momentum vs large cap.'},
+
+  // DURATION
+  {id:'ryl',  dimId:'du',cat:'V',name:'10Y TIPS Real Yield',     z:-0.8,fredId:'DFII10', src:'FRED DFII10',                       desc:'Real yield at 2.1% — above neutral, negative for duration.'},
+  {id:'bev',  dimId:'du',cat:'F',name:'10Y Breakeven Inflation',  z:0.3, fredId:'T10YIE', src:'FRED T10YIE',                       desc:'Breakeven at 2.3% — near target, modest duration support.'},
+  {id:'term', dimId:'du',cat:'V',name:'Term Premium (ACM Model)', z:-0.5,fredId:null,    src:'NY Fed ACM Model (Adrian et al.)',   desc:'Term premium modestly negative — insufficient compensation for duration.'},
+  {id:'fedp', dimId:'du',cat:'F',name:'Fed Path (Futures Implied)',z:0.4,fredId:'DFF',   src:'FRED DFF, CME FedWatch',            desc:'Fed cutting path priced — bullish for duration if realized.'},
+  {id:'pce',  dimId:'du',cat:'F',name:'Core PCE Trajectory',     z:-0.2,fredId:'PCEPILFE',src:'FRED PCEPILFE (YoY)',              desc:'Core PCE above 2% target limits magnitude of duration case.'},
+
+  // CREDIT
+  {id:'oas',  dimId:'cr',cat:'V',name:'HY OAS Level',            z:0.5, fredId:'BAMLH0A0HYM2',src:'FRED/ICE BofA HY OAS',        desc:'HY OAS at ~330bps — tight but supported by low defaults.'},
+  {id:'defr', dimId:'cr',cat:'F',name:"Default Rate (Moody's)",  z:0.6, fredId:null,    src:"Moody's Investor Service",          desc:'Trailing 12M default rate 3.5% vs 4.5% long-run avg.'},
+  {id:'levr', dimId:'cr',cat:'F',name:'HY Leverage Ratio',       z:-0.3,fredId:null,    src:"JP Morgan HY Research, LCD",        desc:'Median HY leverage at 4.2x — modestly elevated.'},
+  {id:'intc', dimId:'cr',cat:'F',name:'Interest Coverage Ratio', z:0.4, fredId:null,    src:'FactSet, Bloomberg Intelligence',   desc:'Coverage at 4.5x — comfortable for current rates.'},
+  {id:'hyis', dimId:'cr',cat:'S',name:'HY Issuance Momentum',    z:0.3, fredId:null,    src:'LCD, Bloomberg New Issue Monitor',  desc:'Strong HY issuance with refinancing = positive liquidity signal.'},
+
+  // EM vs DM ex-USA
+  {id:'emvs', dimId:'em',cat:'V',name:'EM/DM ex-US CAPE Discount',z:1.3,fredId:null,   src:'MSCI CAPE, Research Affiliates',    desc:'EM CAPE 12x vs EAFE 14x vs US 32x — historically attractive discount.'},
+  {id:'usdx', dimId:'em',cat:'M',name:'USD Index Trend',          z:-0.8,fredId:'DTWEXBGS',src:'FRED DTWEXBGS (USD Broad)',       desc:'Strong USD headwind for EM assets in USD terms.'},
+  {id:'comc', dimId:'em',cat:'F',name:'Commodity Cycle',          z:0.4, fredId:null,   src:'Bloomberg Commodity Index, CRB',    desc:'Commodity cycle supportive for EM exporters.'},
+  {id:'emca', dimId:'em',cat:'F',name:'EM Current Account',       z:0.5, fredId:null,   src:'IMF WEO, World Bank, Bloomberg EM', desc:'Aggregate EM current account surplus — reduced external vulnerability.'},
+  {id:'emer', dimId:'em',cat:'F',name:'EM EPS Revisions vs EAFE', z:0.2, fredId:null,   src:'IBES/Refinitiv, MSCI EM Earnings',  desc:'EM forward EPS revisions turning positive vs DM ex-US.'},
+
+  // EM LOCAL vs HARD CURRENCY (new)
+  {id:'elmo', dimId:'el',cat:'M',name:'EMLC/EMB Rel. Return (12M)',z:0.2,fredId:null,  src:'Yahoo Finance EMLC, EMB',           desc:'12M relative return of EM local vs hard currency bonds.'},
+  {id:'elry', dimId:'el',cat:'V',name:'EM vs US Real Yield Diff',  z:0.6,fredId:'DFII10',src:'FRED DFII10 + EM est.',           desc:'EM real yields generally above US real yields — positive for local.'},
+  {id:'elca', dimId:'el',cat:'F',name:'EM Current Account (local)',z:0.5, fredId:null,  src:'IMF, World Bank, Bloomberg',        desc:'Strong EM current accounts reduce currency depreciation risk.'},
+  {id:'elus', dimId:'el',cat:'F',name:'USD Trend (headwind)',      z:-0.4,fredId:'DTWEXBGS',src:'FRED DTWEXBGS',                desc:'USD strength = headwind for EM local currency returns in USD.'},
+  {id:'elin', dimId:'el',cat:'F',name:'EM Inflation Differential', z:-0.3,fredId:null, src:'IMF WEO, World Bank CPI data',      desc:'Elevated EM inflation erodes local currency bond real returns.'},
+
+  // COMMODITIES
+  {id:'gpmk', dimId:'ca',cat:'F',name:'Global Mfg PMI',           z:0.5, fredId:'NAPM',  src:'FRED NAPM, JP Morgan Global PMI',   desc:'Global PMI above 50 supports commodity demand.'},
+  {id:'invc', dimId:'ca',cat:'F',name:'Inventory Cycle',          z:0.3, fredId:null,   src:'EIA, LME Warehouses, USDA WASDE',   desc:'Energy and metals inventories below 5Y average.'},
+  {id:'uscm', dimId:'ca',cat:'M',name:'USD vs Commodities',       z:-0.4,fredId:'DTWEXBGS',src:'FRED DTWEXBGS vs BCOM',          desc:'USD strength = headwind (−0.6 correlation with commodity returns).'},
+  {id:'sdis', dimId:'ca',cat:'F',name:'Supply Disruption Index',  z:0.6, fredId:null,   src:'Bloomberg Supply Tracker, IEA',     desc:'Ongoing supply disruptions support commodity prices.'},
+  {id:'rral', dimId:'ca',cat:'V',name:'Real Assets vs Bonds',     z:0.8, fredId:'DFII10',src:'FRED DFII10, Bloomberg Real Return',desc:'Real assets outperform when real yields rise from negative territory.'},
+
+  // USD VIEWS (new)
+  {id:'uvlv', dimId:'uv',cat:'V',name:'USD Broad Level (Z-score)',z:0.6, fredId:'DTWEXBGS',src:'FRED DTWEXBGS Broad USD Index',   desc:'USD above 10Y mean — historically mean-reverts, headwind for further gains.'},
+  {id:'uvmo', dimId:'uv',cat:'M',name:'USD 12M Momentum',         z:0.5, fredId:'DTWEXBGS',src:'FRED DTWEXBGS (12M change)',       desc:'USD 12M trend momentum — currently positive.'},
+  {id:'uvtb', dimId:'uv',cat:'F',name:'US Trade Balance',         z:-0.4,fredId:'BOPGSTB',src:'FRED BOPGSTB',                      desc:'Large US trade deficit = fundamental headwind for USD long-term.'},
+  {id:'uvrr', dimId:'uv',cat:'F',name:'US vs G10 Rate Diff',      z:0.5, fredId:'DFF',   src:'FRED DFF vs G10 estimated average', desc:'US rates above G10 average = carry support for USD.'},
+  {id:'uvpp', dimId:'uv',cat:'V',name:'REER Overvaluation (PPP)', z:-0.6,fredId:null,   src:'BIS REER, IMF, OECD PPP estimates', desc:'US REER elevated vs PPP — historical mean-reversion tendency.'},
+
+  // ALTERNATIVES & VOL
+  {id:'vixl', dimId:'av',cat:'S',name:'VIX Level',                z:0.5, fredId:'VIXCLS', src:'CBOE via FRED VIXCLS',              desc:'VIX at 18 — below long-run mean, supports risk-on alternatives.'},
+  {id:'skew', dimId:'av',cat:'S',name:'CBOE SKEW Index',          z:-0.3,fredId:null,   src:'CBOE SKEW, Bloomberg Options',       desc:'Elevated SKEW signals tail-risk hedging demand.'},
+  {id:'move', dimId:'av',cat:'S',name:'MOVE Index (Rate Vol)',     z:-0.4,fredId:null,   src:'ICE BofA MOVE Index',                desc:'Elevated rate vol weighs on risk assets and alternatives.'},
+  {id:'creg', dimId:'av',cat:'F',name:'Correlation Regime',       z:0.2, fredId:null,   src:'Bloomberg correlation matrices',     desc:'Stock-bond correlation shifting negative — diversification value.'},
+  {id:'rviv', dimId:'av',cat:'V',name:'Realized vs Implied Vol',  z:0.6, fredId:'VIXCLS',src:'CBOE VIX vs 30D realized, FRED',   desc:'VIX premium over realized vol elevated — selling vol attractive.'}
+];
+
+// Current readings (approx as of Mar 2026; updated live when FRED fetched)
+var READINGS = {
+  'erp':  {val:'2.1%',   asOf:'Mar 2026'},
+  'cape': {val:'32.0x',  asOf:'Mar 2026'},
+  'ism':  {val:'52.5',   asOf:'Feb 2026'},
+  'yc':   {val:'+0.15%', asOf:'Mar 2026'},
+  'csp':  {val:'82 bps', asOf:'Mar 2026'},
+  'usdm': {val:'+6.2% 12M', asOf:'Mar 2026'},
+  'repe': {val:'2.3x premium', asOf:'Mar 2026'},
+  'reps': {val:'+2.1%',  asOf:'Mar 2026'},
+  'caid': {val:'+0.8 pts', asOf:'Feb 2026'},
+  'ermv': {val:'+4.2% 12M', asOf:'Mar 2026'},
+  'gvmo': {val:'+3.2% 12M', asOf:'Mar 2026'},
+  'gvpe': {val:'160% prem', asOf:'Mar 2026'},
+  'gvrt': {val:'4.33%',  asOf:'Mar 2026'},
+  'gveg': {val:'+1.8%',  asOf:'Mar 2026'},
+  'gvql': {val:'+5.2% ROE', asOf:'Mar 2026'},
+  'pmis': {val:'+15 bps', asOf:'Mar 2026'},
+  'cimp': {val:'+0.3% GDP', asOf:'Feb 2026'},
+  'vixts':{val:'18 / 20 (contango)', asOf:'Mar 2026'},
+  'erb':  {val:'+12% breadth', asOf:'Mar 2026'},
+  'hysp': {val:'330 bps', asOf:'Mar 2026'},
+  'crco': {val:'Net +12% tight', asOf:'Q1 2026'},
+  'ismb': {val:'93.5',   asOf:'Feb 2026'},
+  'rspe': {val:'0.82x',  asOf:'Mar 2026'},
+  'liqp': {val:'compressed', asOf:'Mar 2026'},
+  'russ': {val:'-3.2% 3M', asOf:'Mar 2026'},
+  'ryl':  {val:'2.10%',  asOf:'Mar 2026'},
+  'bev':  {val:'2.28%',  asOf:'Mar 2026'},
+  'term': {val:'-0.18%', asOf:'Mar 2026'},
+  'fedp': {val:'4.33%',  asOf:'Mar 2026'},
+  'pce':  {val:'2.6% YoY', asOf:'Jan 2026'},
+  'oas':  {val:'330 bps', asOf:'Mar 2026'},
+  'defr': {val:'3.5%',   asOf:'Feb 2026'},
+  'levr': {val:'4.2x',   asOf:'Q4 2025'},
+  'intc': {val:'4.5x',   asOf:'Q4 2025'},
+  'hyis': {val:'$45bn/mo', asOf:'Feb 2026'},
+  'emvs': {val:'12x CAPE', asOf:'Mar 2026'},
+  'usdx': {val:'106.2',  asOf:'Mar 2026'},
+  'comc': {val:'+2.1% YTD', asOf:'Mar 2026'},
+  'emca': {val:'+1.8% GDP', asOf:'2025'},
+  'emer': {val:'+0.8%',  asOf:'Mar 2026'},
+  'elmo': {val:'+1.2% 12M', asOf:'Mar 2026'},
+  'elry': {val:'EM 3.5% vs US 2.1%', asOf:'Mar 2026'},
+  'elca': {val:'+1.8% GDP', asOf:'2025'},
+  'elus': {val:'106.2 (broad)', asOf:'Mar 2026'},
+  'elin': {val:'+2.5% diff', asOf:'Feb 2026'},
+  'gpmk': {val:'52.0',   asOf:'Feb 2026'},
+  'invc': {val:'-8% vs 5Y avg', asOf:'Feb 2026'},
+  'uscm': {val:'+6.2% USD 12M', asOf:'Mar 2026'},
+  'sdis': {val:'Index: 62', asOf:'Mar 2026'},
+  'rral': {val:'2.10% real', asOf:'Mar 2026'},
+  'uvlv': {val:'106.2',  asOf:'Mar 2026'},
+  'uvmo': {val:'+6.2% 12M', asOf:'Mar 2026'},
+  'uvtb': {val:'-$97bn/mo', asOf:'Jan 2026'},
+  'uvrr': {val:'+2.1% vs G10', asOf:'Mar 2026'},
+  'uvpp': {val:'+12% REER', asOf:'Q4 2025'},
+  'vixl': {val:'18.2',   asOf:'Mar 2026'},
+  'skew': {val:'138',    asOf:'Mar 2026'},
+  'move': {val:'92',     asOf:'Mar 2026'},
+  'creg': {val:'-0.12 corr', asOf:'Mar 2026'},
+  'rviv': {val:'18.2 impl / 14.5 real', asOf:'Mar 2026'}
+};
+
+
+// Map FRED series to which signals they update (one FRED series can affect multiple signals)
+var FRED_MAP = {
+  'T10Y2Y':       ['yc'],
+  'DFII10':       ['ryl','elry','rral'],
+  'T10YIE':       ['bev'],
+  'VIXCLS':       ['vixts','vixl','rviv'],
+  'BAMLH0A0HYM2': ['hysp','oas'],
+  'BAMLC0A0CM':   ['csp'],
+  'PCEPILFE':     ['pce'],
+  'NAPM':         ['ism','gpmk'],
+  'DTWEXBGS':     ['usdm','usdx','uscm','elus','uvlv','uvmo'],
+  'DFF':          ['gvrt','fedp','uvrr'],
+  'BOPGSTB':      ['uvtb'],
+  'VIXCLS2':      ['vixts']
+};
+
+// Signal inversion map: higher raw value = more BEARISH (invert Z)
+var INVERT = {vixts:true, vixl:true, move:true, usdx:true, uscm:true, elus:true, uvlv:false};
+
+// FRED series fetch config
+var FRED_SERIES_LIST = [
+  {id:'T10Y2Y',   freq:'d', transform:'raw',  desc:'Yield Curve (10Y-2Y)'},
+  {id:'DFII10',   freq:'d', transform:'raw',  desc:'10Y TIPS Real Yield'},
+  {id:'T10YIE',   freq:'d', transform:'raw',  desc:'10Y Breakeven Inflation'},
+  {id:'VIXCLS',   freq:'d', transform:'raw',  desc:'CBOE VIX Index'},
+  {id:'BAMLH0A0HYM2',freq:'d',transform:'raw',desc:'HY OAS (ICE BofA)'},
+  {id:'BAMLC0A0CM',  freq:'d',transform:'raw',desc:'IG OAS (ICE BofA)'},
+  {id:'PCEPILFE', freq:'m', transform:'yoy',  desc:'Core PCE (YoY%)'},
+  {id:'NAPM',     freq:'m', transform:'raw',  desc:'ISM Mfg PMI'},
+  {id:'DTWEXBGS', freq:'d', transform:'raw',  desc:'USD Broad Index'},
+  {id:'DFF',      freq:'d', transform:'raw',  desc:'Fed Funds Rate'},
+  {id:'BOPGSTB',  freq:'m', transform:'raw',  desc:'US Trade Balance'}
+];
+
+// State
+var SIG_STATE = {};
+var LIVE_DATA = {};
+var currentHz = '1y';
+var currentHistMetric = null;
+var FRED_KEY = '';
+
+SIGNALS.forEach(function(s){ SIG_STATE[s.id] = s.z; });
+
+// ═══════════════════════════════════════════════════════
+// COMPUTATION
+// ═══════════════════════════════════════════════════════
+function hz(){ return HORIZONS[currentHz]; }
+
+function comp(dimId){
+  var h = hz();
+  var sigs = SIGNALS.filter(function(s){return s.dimId===dimId;});
+  if(!sigs.length) return 0;
+  var wmap = {F:h.wF,S:h.wS,V:h.wV,M:h.wM};
+  var wSum=0,vSum=0;
+  sigs.forEach(function(s){
+    var w=wmap[s.cat]||10;
+    vSum+=w*SIG_STATE[s.id]; wSum+=w;
+  });
+  return wSum?Math.max(-4,Math.min(4,vSum/wSum)):0;
+}
+
+function owuw(dimId){
+  var d=DIMS.find(function(x){return x.id===dimId;});
+  var s=comp(dimId);
+  if(s>=0) return {ow:d.bull,uw:d.bear,col:'#22c55e',s:s};
+  return {ow:d.bear,uw:d.bull,col:'#ef4444',s:s};
+}
+
+function confLevel(z){
+  var a=Math.abs(z);
+  if(a>=2.0) return {label:'High Conviction',col:'#22c55e'};
+  if(a>=1.0) return {label:'Moderate',col:'#f59e0b'};
+  return {label:'Watch',col:'#64748b'};
+}
+
+function isLive(sigId){
+  return !!LIVE_DATA[sigId];
+}
+
+// ═══════════════════════════════════════════════════════
+// LIVE DATA FETCH — FRED API
+// ═══════════════════════════════════════════════════════
+function computeZFromObs(obs, transform){
+  var vals = obs.filter(function(o){return o.value!=='.'&&o.value!==null;})
+                .map(function(o){return parseFloat(o.value);})
+                .filter(function(v){return !isNaN(v);});
+  if(vals.length<12) return null;
+  if(transform==='yoy'){
+    var yoy=[];
+    for(var i=12;i<vals.length;i++){
+      var prev=vals[i-12];
+      if(prev>0) yoy.push((vals[i]-prev)/prev*100);
+    }
+    vals=yoy;
+  }
+  var win=vals.slice(-120);
+  var mean=win.reduce(function(a,b){return a+b;},0)/win.length;
+  var variance=win.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/win.length;
+  var std=Math.sqrt(variance);
+  if(std<0.0001) return 0;
+  var latest=vals[vals.length-1];
+  return Math.max(-4,Math.min(4,(latest-mean)/std));
+}
+
+function fetchFREDSeries(seriesId, apiKey){
+  var url='https://api.stlouisfed.org/fred/series/observations?series_id='+seriesId
+         +'&api_key='+apiKey
+         +'&sort_order=asc&observation_start=2010-01-01&file_type=json';
+  return fetch(url).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(data){
+    return data.observations||[];
+  });
+}
+
+function applyFREDResult(seriesId, z, latestVal, latestDate){
+  var sigIds = FRED_MAP[seriesId]||[];
+  sigIds.forEach(function(sigId){
+    var inv = INVERT[sigId]||false;
+    var finalZ = inv ? -z : z;
+    if(sigId==='usdx'||sigId==='uscm'||sigId==='elus'){ finalZ = -z; }
+    if(sigId==='rral'){ finalZ = z; }
+    SIG_STATE[sigId] = finalZ;
+    LIVE_DATA[sigId] = {z:finalZ, fetchedAt:new Date().toISOString(), series:seriesId};
+    if(READINGS[sigId] && latestVal != null){
+      READINGS[sigId].val = parseFloat(latestVal).toFixed(2);
+      READINGS[sigId].asOf = latestDate || 'Live';
+    }
+  });
+}
+
+function fetchAllLive(){
+  var key = document.getElementById('fredKey').value.trim();
+  if(!key || key.length<10){
+    alert('Please enter a valid FRED API key (get one free at fred.stlouisfed.org/api/key/)');
+    return;
+  }
+  FRED_KEY = key;
+  var btn = document.getElementById('fetchBtn');
+  btn.disabled=true; btn.textContent='Fetching...';
+  var statusEl = document.getElementById('dpStatus');
+  statusEl.innerHTML = '<div style="color:#64748b;font-size:11px">Fetching '+FRED_SERIES_LIST.length+' FRED series...</div>';
+
+  var results = {};
+  FRED_SERIES_LIST.forEach(function(s){ results[s.id]={status:'pending'}; });
+
+  var promises = FRED_SERIES_LIST.map(function(series){
+    return fetchFREDSeries(series.id, key)
+      .then(function(obs){
+        var z = computeZFromObs(obs, series.transform);
+        if(z!==null){
+          var lastObs=obs.filter(function(o){return o.value!==".";});applyFREDResult(series.id, z, lastObs.length?lastObs[lastObs.length-1].value:null, lastObs.length?lastObs[lastObs.length-1].date:null);
+          results[series.id]={status:'ok',z:z,desc:series.desc};
+        } else {
+          results[series.id]={status:'no_data',desc:series.desc};
+        }
+      })
+      .catch(function(e){
+        results[series.id]={status:'error',error:e.message,desc:series.desc};
+      });
+  });
+
+  // Also try Yahoo Finance ETF fetches
+  var yfFetches = [
+    {ticker:'IVW',  sigId:'gvmo', sign:1,  desc:'S&P Growth ETF'},
+    {ticker:'IVE',  sigId:'gvmo', sign:-1, desc:'S&P Value ETF'},
+    {ticker:'EEM',  sigId:'emvs', sign:1,  desc:'EM Equity ETF'},
+    {ticker:'EFA',  sigId:'ermv', sign:1,  desc:'EAFE ETF'},
+  ];
+  var yfPromises = yfFetches.map(function(yf){
+    return fetch('https://query1.finance.yahoo.com/v8/finance/chart/'+yf.ticker+'?range=2y&interval=1mo')
+      .then(function(r){return r.json();})
+      .then(function(d){
+        var closes=(((d.chart||{}).result||[{}])[0].indicators||{}).quote;
+        if(closes&&closes[0]&&closes[0].close){
+          var prices=closes[0].close.filter(function(v){return v!=null;});
+          if(prices.length>12){
+            var ret12=(prices[prices.length-1]-prices[prices.length-13])/prices[prices.length-13];
+            results['YF_'+yf.ticker]={status:'ok',z:(ret12*5).toFixed(2),desc:yf.desc};
+          }
+        }
+      }).catch(function(e){
+        results['YF_'+yf.ticker]={status:'error',error:e.message.substring(0,40),desc:yf.desc+' (CORS — use local server)'};
+      });
+  });
+
+  Promise.allSettled(promises.concat(yfPromises)).then(function(){
+    btn.disabled=false; btn.textContent='Refresh Live Data';
+    // Render status
+    var html='';
+    Object.keys(results).forEach(function(k){
+      var r=results[k];
+      var icon=r.status==='ok'?'<span class="dp-ok">✓</span>':r.status==='error'?'<span class="dp-err">✗</span>':'<span class="dp-pend">—</span>';
+      var zStr=r.z!=null?'<span class="dp-zval" style="color:'+(r.z>=0?'#22c55e':'#ef4444')+'">'+(r.z>=0?'+':'')+parseFloat(r.z).toFixed(2)+'σ</span>':'';
+      var errStr=r.error?'<span style="color:#ef4444;font-size:9px"> '+r.error.substring(0,35)+'</span>':'';
+      html+='<div class="dp-status-row">'+icon+'<span style="color:#94a3b8;flex:1;margin:0 6px">'+k+'</span>'+zStr+errStr+'</div>';
+    });
+    statusEl.innerHTML=html;
+    // Update fresh bar
+    var liveCount=Object.keys(LIVE_DATA).length;
+    var freshEl=document.getElementById('freshBar');
+    if(freshEl){
+      freshEl.style.display='flex';
+      freshEl.innerHTML='<div class="fresh-dot"></div><span style="color:#6ee7b7;font-weight:600">'+liveCount+' live signals from FRED</span><span style="color:#475569"> — Updated '+new Date().toLocaleTimeString()+'</span><div class="fresh-dot manual" style="margin-left:16px"></div><span style="color:#64748b">'+(60-liveCount)+' manual</span>';
+    }
+    var badge=document.getElementById('freshBadge');
+    if(badge) badge.innerHTML='<span style="color:#10b981;font-weight:600">⚡ '+liveCount+' live signals</span>';
+    refreshAll();
+  });
+}
+
+function saveFredKey(){
+  FRED_KEY = document.getElementById('fredKey').value.trim();
+}
+
+function toggleDataPanel(){
+  var p=document.getElementById('dataPanel');
+  p.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════════
+// PORTFOLIO TILTS
+// ═══════════════════════════════════════════════════════
+var PORTFOLIOS = [
+  {name:'80/20 Growth',     riskProfile:'Aggressive Growth',   col:'#3b82f6',
+   ref:{'US Lg Cap':25,'US Sm Cap':6,'Intl Dev Eq':12,'EM Equity':7,'US Growth':10,'US Core Bonds':14,'US HY Credit':8,'Commodities':6,'Alternatives':5,'Cash':7},
+   sens:{sb:6,us:3,gv:3,gc:3,sc:2,du:2,cr:2,em:3,el:1,ca:2,uv:2,av:2}},
+  {name:'60/40 Balanced',   riskProfile:'Balanced Growth',     col:'#8b5cf6',
+   ref:{'US Lg Cap':18,'US Sm Cap':4,'Intl Dev Eq':9,'EM Equity':5,'US Growth':7,'US Core Bonds':22,'US HY Credit':8,'Commodities':5,'Alternatives':7,'Cash':15},
+   sens:{sb:4,us:2,gv:2,gc:2,sc:2,du:4,cr:3,em:2,el:1,ca:2,uv:2,av:2}},
+  {name:'40/60 Conservative',riskProfile:'Capital Preservation',col:'#14b8a6',
+   ref:{'US Lg Cap':10,'US Sm Cap':2,'Intl Dev Eq':5,'EM Equity':3,'US Growth':4,'US Core Bonds':32,'US HY Credit':8,'Commodities':5,'Alternatives':8,'Cash':23},
+   sens:{sb:3,us:1,gv:1,gc:2,sc:1,du:5,cr:3,em:1,el:1,ca:1,uv:1,av:2}}
+];
+
+var ASSET_COLORS = {
+  'US Lg Cap':'#3b82f6','US Sm Cap':'#f59e0b','Intl Dev Eq':'#8b5cf6',
+  'EM Equity':'#06b6d4','US Growth':'#6366f1','US Core Bonds':'#64748b',
+  'US HY Credit':'#ef4444','Commodities':'#f97316','Alternatives':'#a855f7','Cash':'#22c55e'
+};
+
+var ASSET_DIM_MAP = {
+  'US Lg Cap':    [{dim:'sb',s:1},{dim:'us',s:1},{dim:'gv',s:0.5},{dim:'sc',s:-1}],
+  'US Sm Cap':    [{dim:'sb',s:1},{dim:'sc',s:1},{dim:'gc',s:0.5}],
+  'Intl Dev Eq':  [{dim:'sb',s:1},{dim:'us',s:-1},{dim:'uv',s:-0.5}],
+  'EM Equity':    [{dim:'sb',s:1},{dim:'em',s:1},{dim:'ca',s:0.3},{dim:'uv',s:-0.5}],
+  'US Growth':    [{dim:'sb',s:1},{dim:'gv',s:1},{dim:'us',s:0.5}],
+  'US Core Bonds':[{dim:'sb',s:-1},{dim:'du',s:1},{dim:'cr',s:-0.3}],
+  'US HY Credit': [{dim:'cr',s:1},{dim:'sb',s:-0.3},{dim:'gc',s:0.5}],
+  'Commodities':  [{dim:'ca',s:1},{dim:'uv',s:-0.3},{dim:'em',s:0.2}],
+  'Alternatives': [{dim:'av',s:1},{dim:'ca',s:0.2},{dim:'el',s:0.2}],
+  'Cash':         [{dim:'sb',s:-1},{dim:'uv',s:0.3},{dim:'du',s:-0.2}]
+};
+
+function tiltPortfolio(ptf){
+  var result={};
+  Object.keys(ptf.ref).forEach(function(a){
+    var maps=ASSET_DIM_MAP[a]||[];
+    var tilt=0;
+    maps.forEach(function(m){
+      var dz=comp(m.dim);
+      var sens=ptf.sens[m.dim]||2;
+      tilt+=m.s*dz*sens*0.35;
+    });
+    tilt=Math.max(-12,Math.min(12,tilt));
+    result[a]={ref:ptf.ref[a],tilt:tilt,final:Math.max(0,ptf.ref[a]+tilt)};
+  });
+  var sum=Object.keys(result).reduce(function(acc,a){return acc+result[a].final;},0);
+  Object.keys(result).forEach(function(a){result[a].pct=result[a].final/sum*100;});
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════
+// HEADLINE ENGINE
+// ═══════════════════════════════════════════════════════
+var CONV_TEXT = {
+  'sb':{ pos:'ERP positive above historical median. ISM expansion phase confirmed. Credit spreads contained. Equity overweight justified by fundamental and valuation support.',
+         neg:'Compressed or negative ERP signals equities no longer adequately compensate for risk. CAPE elevated. Overweight duration and IG credit for capital preservation.' },
+  'us':{ pos:'US relative EPS revisions and composite activity running above international peers. USD trend reinforces domestic outperformance over near/medium term.',
+         neg:'US P/E premium at 60%+ of MSCI EAFE historically mean-reverts. USD at stretched levels. Tactical case for rotating into international equities building.' },
+  'gv':{ pos:'Growth earnings revisions and momentum support growth factor. Rate sensitivity easing. Quality premium favors growth in current macro environment.',
+         neg:'Elevated growth P/E premium historically mean-reverts as rates rise. Interest rate sensitivity and valuation compression argue for rotating into value.' },
+  'gc':{ pos:'PMI surprise positive, VIX term structure in contango, credit impulse positive. Cyclicals historically outperform 3–6M post ISM uptick.',
+         neg:'ISM in contraction, VIX elevated, HY spreads widening. Defensive sectors offer relative safety in late-cycle or recessionary conditions.' },
+  'sc':{ pos:'Small cap discount at historical extremes. Credit conditions stabilizing. NFIB optimism rebounding. Russell 2000 relative momentum turning constructive.',
+         neg:'Tight credit conditions and elevated leverage ratios hurt small caps disproportionately. Prefer large cap quality in current environment.' },
+  'du':{ pos:'Fed on cutting path with 100bps priced over 18M. Core PCE declining toward target. Duration positioning offers positive carry plus capital appreciation potential.',
+         neg:'Real yields at 2.1% above neutral. Core PCE sticky above 2% target. Term premium insufficient. Underweight long duration; favor floating rate exposure.' },
+  'cr':{ pos:'Default rates below long-run average. Interest coverage comfortable at 4.5x. HY issuance strong and liquidity healthy. Positive carry remains compelling.',
+         neg:'Leverage ratios elevated. Credit cycle maturing. Tightening lending standards historically lead defaults 6–9M ahead. Rotate from HY to IG for credit quality.' },
+  'em':{ pos:'EM CAPE at dramatic discount to DM ex-USA. EM current account surplus reduces external vulnerability. Commodity cycle and earnings revisions supportive.',
+         neg:'USD strength is the dominant headwind for EM assets in USD terms. Wait for USD momentum reversal before adding EM exposure.' },
+  'el':{ pos:'EM real yields above US real yields support EM local currency bonds. Strong EM current accounts reduce depreciation risk. EMLC carry attractive vs EMB.',
+         neg:'USD strength erodes EM local currency returns in USD. Elevated EM inflation in some markets reduces real yield advantage. Prefer hard currency EM debt.' },
+  'ca':{ pos:'Global PMI above 50 supports demand. Inventory below 5Y average across energy and metals. Supply disruptions persist. Real assets attractive in inflationary regime.',
+         neg:'Strong USD is the primary structural headwind for commodity prices. DM growth slowdown reduces industrial demand. Prefer financial assets over real assets.' },
+  'uv':{ pos:'US rate differential above G10 provides carry support. USD momentum positive. Strong USD policy environment reinforces near-term trend.',
+         neg:'US REER significantly overvalued vs PPP. Large trade deficit is a structural headwind. USD above 10Y mean — historical mean-reversion tendency at these levels.' },
+  'av':{ pos:'VIX below long-run average supports risk-on alternatives. Realized-to-implied vol ratio elevated — variance risk premium attractive. Correlation regime diversifying.',
+         neg:'MOVE index elevated signals rate uncertainty. CBOE SKEW above mean indicates tail hedging demand. Maintain defensive alternative positioning.' }
+};
+
+function buildHeadline(){
+  var comps=DIMS.map(function(d){return {id:d.id,label:d.label,z:comp(d.id),o:owuw(d.id)};});
+  comps.sort(function(a,b){return Math.abs(b.z)-Math.abs(a.z);});
+  var top=comps[0], avgZ=comps.reduce(function(s,c){return s+c.z;},0)/comps.length;
+  var bullN=comps.filter(function(c){return c.z>0.3;}).length;
+  var bearN=comps.filter(function(c){return c.z<-0.3;}).length;
+  var liveN=Object.keys(LIVE_DATA).length;
+
+  var stance,sCls;
+  if(avgZ>1.2){stance='STRONGLY RISK-ON';sCls='';}
+  else if(avgZ>0.6){stance='RISK-ON';sCls='';}
+  else if(avgZ>0.2){stance='MILDLY CONSTRUCTIVE';sCls='';}
+  else if(avgZ<-1.2){stance='STRONGLY DEFENSIVE';sCls='bear';}
+  else if(avgZ<-0.6){stance='DEFENSIVE';sCls='bear';}
+  else if(avgZ<-0.2){stance='MILDLY CAUTIOUS';sCls='bear';}
+  else{stance='CROSS-CURRENT REGIME';sCls='neutral';}
+
+  var hzPrefix={'3m':'TACTICAL | ','6m':'CYCLICAL 6M | ','1y':'1-YEAR CYCLE | ','3y':'3-YEAR OUTLOOK | ','5y':'STRATEGIC 5Y | ','10y':'SECULAR DECADE | '};
+  var hzVerbs={'3m':{bull:'Momentum and Flows Back',bear:'Fade Risk Assets —',neut:'Tactical Cross-Currents Across'},'6m':{bull:'Earnings Cycle Lifting',bear:'Credit Conditions Squeezing',neut:'Cyclical Rotation Into'},'1y':{bull:'Business Cycle Backing',bear:'Cycle Peak Pressure on',neut:'Mid-Cycle Barbell:'},'3y':{bull:'Valuation + Fundamentals Favor',bear:'Mean-Reversion Pressure on',neut:'3Y Barbell:'},'5y':{bull:'Starting Valuations Argue for Long-Run',bear:'Stretched Valuations Demand Underweight',neut:'Strategic Balance Across'},'10y':{bull:'Secular Compounding Case for',bear:'Generational Caution — Underweight',neut:'Decade Diversification Across'}};
+  var vb=hzVerbs[currentHz]||hzVerbs['1y'];
+  var hls={'STRONGLY RISK-ON':hzPrefix[currentHz]+'Broadening Bull — '+vb.bull+' '+top.o.ow+' Across All Factors','RISK-ON':hzPrefix[currentHz]+vb.bull+' '+top.o.ow+' — Macro Tailwinds Outweigh Near-Term Risks','MILDLY CONSTRUCTIVE':hzPrefix[currentHz]+'Selective Risk-Taking: '+vb.bull+' '+top.o.ow,'STRONGLY DEFENSIVE':hzPrefix[currentHz]+'Rotate to Defense — '+vb.bear+' '+top.o.ow,'DEFENSIVE':hzPrefix[currentHz]+vb.bear+' '+top.o.uw+' Warranted','MILDLY CAUTIOUS':hzPrefix[currentHz]+vb.neut+' — Trim '+top.o.uw+', Add '+comps[1].o.ow,'CROSS-CURRENT REGIME':hzPrefix[currentHz]+({'3m':'Mixed Signals — Barbell ','6m':'Cycle Divergence: Long ','1y':'Regime Ambiguity: Pair ','3y':'Structural Crossroads — ','5y':'Valuation Spread: Favor ','10y':'Secular Divergence: '}[currentHz]||'Barbell ')+top.o.ow+' Against '+comps[comps.length-1].o.ow};
+
+  var hzDesc={'3m':'Tactical signal driven by momentum and sentiment flows.',
+              '6m':'Cyclical positioning — momentum and earnings revisions lead.',
+              '1y':'Business cycle alignment — fundamentals and valuation inflect.',
+              '3y':'Cyclical + structural transition — valuation increasingly dominant.',
+              '5y':'Strategic — valuation explains majority of return outlook.',
+              '10y':'Secular — starting valuations nearly entirely determine outcome.'};
+
+  var top3=comps.slice(0,3).map(function(c,i){
+    return '<span class="badge'+(c.z<0?' bear':'')+'">OW '+c.o.ow+' ('+(c.z>=0?'+':'')+c.z.toFixed(1)+'σ)</span>';
+  }).join('');
+  var liveBadge=liveN>0?'<span class="badge live">⚡ '+liveN+' Live FRED Signals</span>':'<span class="badge" style="background:#1e3a3a;color:#64748b">⚫ Static Defaults</span>';
+
+  document.getElementById('hlCard').innerHTML=
+    '<div class="hl-stance">'+stance+' — '+hz().label+'</div>'+
+    '<div class="hl-text">'+(hls[stance]||stance+': OW '+top.o.ow)+'</div>'+
+    '<div class="hl-sub">'+hzDesc[currentHz]+' <strong style="color:#60a5fa">'+bullN+' of '+comps.length+' dimensions bullish</strong>, '+bearN+' bearish. Avg composite Z: '+(avgZ>=0?'+':'')+avgZ.toFixed(2)+'σ.</div>'+
+    '<div class="hl-meta">'+top3+liveBadge+'</div>';
+}
+
+// ═══════════════════════════════════════════════════════
+// SCORECARD
+// ═══════════════════════════════════════════════════════
+function renderScorecard(){
+  var el=document.getElementById('scorecard');
+  if(!el)return;
+  var html='';
+  DIMS.forEach(function(d){
+    var o=owuw(d.id),z=o.s;
+    var clamp=Math.max(-2,Math.min(2,z));
+    var fp=Math.min(Math.abs(clamp)/2*50,50);
+    var fs=z>=0?'left:50%;width:'+fp.toFixed(1)+'%;background:'+o.col
+                :'left:'+(50-fp).toFixed(1)+'%;width:'+fp.toFixed(1)+'%;background:'+o.col;
+    var conf=confLevel(z);
+    // Check if any signal for this dim is live
+    var dimSigs=SIGNALS.filter(function(s){return s.dimId===d.id;});
+    var hasLive=dimSigs.some(function(s){return isLive(s.id);});
+    html+=
+      '<div class="zrow">'+
+        '<div class="zlabel">'+d.label+(hasLive?'<span class="zlive">LIVE</span>':'')+'</div>'+
+        '<div class="zow" style="color:'+o.col+'">OW '+o.ow+'</div>'+
+        '<div class="ztrack"><div class="zmid"></div><div class="zfill" style="'+fs+'"></div></div>'+
+        '<div class="zval" style="color:'+o.col+'">'+(z>=0?'+':'')+z.toFixed(2)+'σ</div>'+
+        '<div class="zconf" style="color:'+conf.col+'">'+conf.label+'</div>'+
+      '</div>';
+  });
+  el.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════════════
+// CONVICTION
+// ═══════════════════════════════════════════════════════
+function renderConviction(){
+  var el=document.getElementById('conviction');if(!el)return;
+  var convs=DIMS.map(function(d){return {dim:d,z:comp(d.id),o:owuw(d.id)};});
+  convs.sort(function(a,b){return Math.abs(b.z)-Math.abs(a.z);});
+  var html='';
+  convs.slice(0,3).forEach(function(c,i){
+    var txt=CONV_TEXT[c.dim.id],why=c.z>=0?txt.pos:txt.neg;
+    var conf=confLevel(c.z);
+    var sigs=SIGNALS.filter(function(s){return s.dimId===c.dim.id;});
+    html+=
+      '<div class="conv'+(c.z<0?' bear':'')+'">'+
+        '<div class="conv-rank">#'+(i+1)+' Conviction — '+conf.label+'</div>'+
+        '<div class="conv-title">OW '+c.o.ow+' / UW '+c.o.uw+'</div>'+
+        '<div class="conv-z" style="color:'+c.o.col+'">'+c.dim.label+': '+(c.z>=0?'+':'')+c.z.toFixed(2)+'σ</div>'+
+        '<div class="conv-why">'+why+'</div>'+
+        '<div class="conv-src">'+sigs.map(function(s){return s.src.split(',')[0];}).join(', ')+'</div>'+
+      '</div>';
+  });
+  el.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════════════
+// PORTFOLIOS
+// ═══════════════════════════════════════════════════════
+function renderPortfolios(){
+  var el=document.getElementById('ptfGrid');if(!el)return;
+  var EQ_ASSETS=['US Lg Cap','US Sm Cap','Intl Dev Eq','EM Equity','US Growth'];
+  var FI_ASSETS=['US Core Bonds','US HY Credit'];
+  var html='';
+  PORTFOLIOS.forEach(function(ptf){
+    var tilted=tiltPortfolio(ptf);
+    var totalEq=EQ_ASSETS.reduce(function(s,a){return s+(tilted[a]?tilted[a].pct:0);},0);
+    var totalFI=FI_ASSETS.reduce(function(s,a){return s+(tilted[a]?tilted[a].pct:0);},0);
+    var totalOth=100-totalEq-totalFI;
+    var refEq=EQ_ASSETS.reduce(function(s,a){return s+(ptf.ref[a]||0);},0);
+    var refFI=FI_ASSETS.reduce(function(s,a){return s+(ptf.ref[a]||0);},0);
+    // Compute all dimension tilts, sort by |tilt|, take top 5
+    var dimTilts=DIMS.map(function(d){
+      var z=comp(d.id);
+      var sens=ptf.sens[d.id]||2;
+      var tilt=Math.max(-5,Math.min(5,z*sens*0.4));
+      return {dim:d,tilt:tilt,o:owuw(d.id)};
+    });
+    dimTilts.sort(function(a,b){return Math.abs(b.tilt)-Math.abs(a.tilt);});
+    var top5=dimTilts.slice(0,5);
+    html+='<div class="card">';
+    html+='<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">';
+    html+='<span style="font-size:13px;font-weight:700;color:#f1f5f9">'+ptf.name+'</span>';
+    html+='<span style="font-size:10px;color:#64748b">'+ptf.riskProfile+'</span></div>';
+    // Level summary
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px">';
+    var dEq=totalEq-refEq,dFI=totalFI-refFI;
+    // Build tooltip content per bucket
+    var EQ_LIST=EQ_ASSETS.filter(function(a){return tilted[a];});
+    var FI_LIST=FI_ASSETS.filter(function(a){return tilted[a];});
+    var OTH_LIST=Object.keys(tilted).filter(function(a){return EQ_ASSETS.indexOf(a)===-1&&FI_ASSETS.indexOf(a)===-1;});
+    function makeTooltip(assets){
+      var rows='';
+      assets.forEach(function(a){
+        var d=tilted[a];
+        rows+='<div class="tt-row"><span style="color:#94a3b8">'+a+'</span><span style="font-weight:700;color:#e2e8f0">'+d.pct.toFixed(1)+'%</span></div>';
+      });
+      return rows;
+    }
+    [{label:'Total Equity',val:totalEq,d:dEq,col:'#3b82f6',tip:makeTooltip(EQ_LIST)},
+     {label:'Fixed Income',val:totalFI,d:dFI,col:'#94a3b8',tip:makeTooltip(FI_LIST)},
+     {label:'Other',val:totalOth,d:-(dEq+dFI),col:'#a855f7',tip:makeTooltip(OTH_LIST)}
+    ].forEach(function(s){
+      var ds=s.d>0.3?'<span style="font-size:9px;color:#22c55e">▲'+s.d.toFixed(1)+'%</span>':s.d<-0.3?'<span style="font-size:9px;color:#ef4444">▼'+Math.abs(s.d).toFixed(1)+'%</span>':'';
+      html+='<div class="tt-wrap" style="background:#0f172a;border-radius:6px;padding:7px 8px;text-align:center">'+
+        '<div style="font-size:9px;color:#64748b;margin-bottom:2px">'+s.label+' <span style="color:#334155;font-size:8px">ⓘ</span></div>'+
+        '<div style="font-size:15px;font-weight:700;color:'+s.col+'">'+s.val.toFixed(0)+'%</div>'+ds+
+        '<div class="tt-box"><div style="font-size:9px;font-weight:700;color:#64748b;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">'+s.label+' Breakdown</div>'+s.tip+'</div>'+
+      '</div>';
+    });
+    html+='</div>';
+    // Top 5 conviction tilts
+    html+='<div style="font-size:9px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px">Top 5 Highest Conviction Tilts</div>';
+    top5.forEach(function(item,idx){
+      var t=item.tilt,col=t>0.2?'#22c55e':t<-0.2?'#ef4444':'#475569';
+      var ap=Math.abs(t)/5*50;
+      var fs=t>=0?'left:50%;width:'+ap.toFixed(1)+'%;background:'+col
+                 :'left:'+(50-ap).toFixed(1)+'%;width:'+ap.toFixed(1)+'%;background:'+col;
+      var side=t>0.2?'OW '+item.o.ow:t<-0.2?'UW '+item.o.ow:'Neutral';
+      html+=
+        '<div style="display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid #162032">'+
+          '<div style="font-size:9px;font-weight:700;color:#475569;width:14px;flex-shrink:0">#'+(idx+1)+'</div>'+
+          '<div style="font-size:10px;color:#94a3b8;width:110px;flex-shrink:0;line-height:1.2">'+item.dim.label+'</div>'+
+          '<div style="flex:1;height:7px;background:#0f172a;border-radius:4px;position:relative;overflow:hidden">'+
+            '<div style="position:absolute;left:50%;top:0;width:1px;height:100%;background:#334155"></div>'+
+            '<div style="position:absolute;height:100%;border-radius:4px;transition:all .4s;'+fs+'"></div>'+
+          '</div>'+
+          '<div style="font-size:10px;font-weight:700;width:42px;text-align:right;color:'+col+'">'+(t>=0?'+':'')+t.toFixed(1)+'%</div>'+
+          '<div style="font-size:9px;color:'+col+';width:80px;text-align:right;flex-shrink:0">'+side+'</div>'+
+        '</div>';
+    });
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════════════
+// HEATMAP
+// ═══════════════════════════════════════════════════════
+function renderHeatmap(){
+  var hzKeys=['3m','6m','1y','3y','5y','10y'];
+  var tbl=document.getElementById('heatmap');if(!tbl)return;
+  var hd='<tr><th style="text-align:left;min-width:130px">Dimension</th>';
+  hzKeys.forEach(function(k){hd+='<th>'+k.toUpperCase()+'</th>';});
+  hd+='</tr>';
+  var saved=currentHz,rows='';
+  DIMS.forEach(function(d){
+    rows+='<tr><td style="font-size:10px;color:#94a3b8;text-align:left;white-space:nowrap">'+d.label+'</td>';
+    hzKeys.forEach(function(k){
+      currentHz=k;
+      var z=comp(d.id),a=Math.abs(z);
+      var col=a<0.3?'background:rgba(100,116,139,.1);color:#475569'
+              :z>0?'background:rgba(34,197,94,'+(0.12+a*0.22)+');color:'+(a>1?'#86efac':'#4ade80')
+              :'background:rgba(239,68,68,'+(0.12+a*0.22)+');color:'+(a>1?'#fca5a5':'#f87171');
+      rows+='<td style="'+col+'">'+(z>=0?'+':'')+z.toFixed(1)+'σ</td>';
+    });
+    currentHz=saved;
+    rows+='</tr>';
+  });
+  tbl.innerHTML='<thead>'+hd+'</thead><tbody>'+rows+'</tbody>';
+}
+
+// ═══════════════════════════════════════════════════════
+// SIGNALS TAB
+// ═══════════════════════════════════════════════════════
+function renderSignals(){
+  var el=document.getElementById('signalRows');if(!el)return;
+  var catCol={F:'#3b82f6',S:'#8b5cf6',V:'#f59e0b',M:'#10b981'};
+  var html='',prevDim='';
+  SIGNALS.forEach(function(s){
+    if(s.dimId!==prevDim){
+      var d=DIMS.find(function(x){return x.id===s.dimId;});
+      html+='<div style="font-size:10px;font-weight:700;color:#60a5fa;text-transform:uppercase;padding:8px 0 3px;letter-spacing:.5px;border-top:1px solid #162032;margin-top:3px">'+d.label+'</div>';
+      prevDim=s.dimId;
+    }
+    var v=SIG_STATE[s.id],col=v>0?'#22c55e':v<0?'#ef4444':'#94a3b8';
+    var live=isLive(s.id);
+    var dot=live?'<div class="slive-dot" title="Live from FRED"></div>':'<div class="smanual-dot" title="Manual default"></div>';
+    html+=
+      '<div class="srow">'+dot+
+        '<span class="scat" style="background:'+catCol[s.cat]+'">'+s.cat+'</span>'+
+        '<span class="sname" title="'+s.src+'">'+s.name+'</span>'+
+        '<input type="range" class="sslider" min="-4" max="4" step="0.05" value="'+v+'" data-sid="'+s.id+'" '+(live?'disabled style="opacity:.5"':'')+' oninput="updateSig(this)">'+
+        '<span class="szval" id="sv_'+s.id+'" style="color:'+col+'">'+(v>=0?'+':'')+v.toFixed(2)+'σ</span>'+
+      '</div>';
+  });
+  el.innerHTML=html;
+}
+
+function updateSig(el){
+  var sid=el.dataset.sid,val=parseFloat(el.value);
+  SIG_STATE[sid]=val;
+  var col=val>0?'#22c55e':val<0?'#ef4444':'#94a3b8';
+  var lbl=document.getElementById('sv_'+sid);
+  if(lbl){lbl.textContent=(val>=0?'+':'')+val.toFixed(2)+'σ';lbl.style.color=col;}
+  refreshAll();
+}
+
+// ═══════════════════════════════════════════════════════
+// HORIZON WEIGHT VIZ
+// ═══════════════════════════════════════════════════════
+function renderHzWeights(){
+  var h=hz();
+  var cats=[{k:'F',label:'Fundamental',col:'#3b82f6'},{k:'S',label:'Sentiment',col:'#8b5cf6'},{k:'V',label:'Valuation',col:'#f59e0b'},{k:'M',label:'Momentum',col:'#10b981'}];
+  var tot=h.wF+h.wS+h.wV+h.wM;
+  var lbl=document.getElementById('hzWtLabel');if(lbl)lbl.textContent=h.label;
+  var html='';
+  cats.forEach(function(c){
+    var w=h['w'+c.k],pct=w/tot*100;
+    html+='<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;color:#94a3b8">'+c.label+'</span><span style="font-size:12px;font-weight:700;color:'+c.col+'">'+pct.toFixed(0)+'%</span></div><div style="height:7px;background:#0f172a;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+c.col+';border-radius:4px;transition:width .4s"></div></div></div>';
+  });
+  var el=document.getElementById('hzWtViz');if(el)el.innerHTML=html;
+  var ac=document.getElementById('hzAcad');if(ac)ac.innerHTML='<em style="color:#475569">Rationale:</em> '+h.rat+'<br><br><em style="color:#475569">References:</em> '+h.acad;
+}
+
+// ═══════════════════════════════════════════════════════
+// HISTORY CHARTS — 10 Year
+// ═══════════════════════════════════════════════════════
+var MONTHS=[];
+(function(){var y=2016,m=0,mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+for(var i=0;i<122;i++){MONTHS.push(mn[m]+"'"+String(y).slice(2));m++;if(m===12){m=0;y++;}}})();
+
+var HIST={
+  'CAPE (Shiller P/E)':[24,24.5,23.8,24.2,25,26.1,27,26.5,27.3,28.1,28.8,27.2,27.9,28.5,29.3,30.1,29.6,28.9,29.5,30.2,31.1,30.8,29.4,30.5,31.2,30.9,30.1,29.8,30.5,31.3,32.1,31.8,31.2,30.8,31.5,32.0,33.1,34.2,33.5,32.8,31.9,33.2,34.5,35.1,34.8,33.9,34.5,35.8,36.2,35.5,28.5,27.2,26.8,25.9,26.5,27.2,28.1,29.0,29.8,30.5,31.2,30.8,31.5,32.1,33.0,32.5,31.8,32.5,33.2,32.8,32.1,31.5,32.2,33.0,32.5,31.8,32.5,33.2,34.0,33.5,32.8,31.9,32.8,33.5,34.2,33.8,33.2,32.5,33.2,34.0,34.8,34.2,33.5,32.8,33.5,34.2,35.0,34.5,33.8,33.1,32.5,33.2,34.0,34.8,34.2,33.5,32.8,33.5,34.2,35.0,34.5,33.8,32.5,32.5,32.0,31.8,32.1,32.0,31.5,31.8,32.0,31.5,32.0],
+  'VIX Level':[21,19,16,14,15,13,12,13,16,17,13,12,11,12,14,12,10,11,10,9,10,15,14,22,37,28,18,19,17,15,13,14,18,20,22,18,14,15,14,12,82,37,26,23,22,19,17,20,23,18,17,20,18,17,19,17,15,17,15,16,19,22,26,28,22,18,22,25,24,20,19,18,17,18,20,18,17,18,16,17,19,18,17,16,17,18,16,15,17,16,15,17,18,16,15,14,15,17,16,15,16,17,16,15,16,17,18,17,16,17,18,17,16,15,16,18,17,16,18,17,16,18],
+  'HY OAS (bps)':[780,720,650,590,560,530,490,510,560,540,500,470,440,420,380,360,340,330,310,300,290,350,340,310,290,310,330,360,380,400,420,380,350,330,360,380,1100,780,550,490,460,440,420,400,380,360,340,350,360,340,330,350,360,340,330,320,310,320,330,340,340,350,390,430,460,420,400,430,460,420,400,380,360,370,380,360,340,330,340,360,340,330,320,310,330,340,350,340,330,320,310,320,330,340,330,320,310,320,330,320,310,320,330,310,320,330,310,320,330,310,320,330,310,320,330,310,330,330,320,330,330,320],
+  '10Y TIPS Real Yield':[-0.5,-0.4,-0.2,-0.1,0.0,-0.1,-0.2,-0.1,0.1,0.2,0.1,0.0,0.1,0.2,0.3,0.2,0.4,0.6,0.5,0.6,0.7,0.6,0.8,0.9,0.8,0.7,0.5,0.4,0.3,0.2,0.1,0.2,0.3,0.4,0.3,0.2,0.1,0.2,-0.3,-0.5,-0.8,-0.9,-1.0,-1.1,-0.9,-0.8,-0.6,-0.7,-1.0,-0.8,-0.6,-0.5,-0.7,-0.5,-0.8,-1.0,-0.9,-1.1,-0.9,-0.8,-0.5,-0.3,0.0,0.2,0.5,0.8,1.2,1.5,1.8,2.0,2.2,2.1,1.9,1.8,2.0,2.1,2.2,2.1,2.0,2.2,2.3,2.2,2.1,2.2,2.3,2.1,2.2,2.3,2.2,2.1,2.2,2.3,2.2,2.1,2.2,2.3,2.1,2.2,2.3,2.2,2.1,2.2,2.3,2.2,2.1,2.2,2.1,2.2,2.1,2.2,2.1,2.2,2.1,2.0,2.1,2.2,2.1,2.0,2.1,2.2,2.1,2.2],
+  'ISM Mfg PMI':[48.2,49.5,51.8,50.8,51.3,52.6,49.4,49.9,51.5,51.9,53.2,54.7,54.5,54.8,51.5,52.8,54.6,57.8,58.1,57.3,60.2,58.4,59.3,59.7,60.8,60.4,59.3,57.3,55.4,53.1,54.0,54.7,55.3,52.1,47.8,48.1,47.2,50.1,49.1,52.8,43.1,41.5,43.1,41.5,54.2,60.7,64.7,61.2,59.0,60.6,60.8,56.1,59.5,55.5,57.8,58.3,58.5,55.4,51.8,50.4,47.6,44.2,43.0,46.3,47.7,49.2,47.0,46.8,46.4,47.6,47.8,49.2,48.0,47.4,47.6,46.9,46.5,48.9,46.7,49.1,49.2,49.6,49.4,50.8,50.3,50.0,49.2,49.9,51.2,51.5,50.9,52.1,52.0,51.5,51.8,50.9,50.3,49.8,50.5,51.2,50.9,51.5,52.0,51.8,52.3,52.1,52.5,52.0,51.8,52.0,52.2,52.5,52.3,52.0,51.8,52.0,51.8,52.0,51.5,51.8,52.0,52.5],
+  'USD Broad Index':[99.5,98,96.5,93.5,95.2,96.7,95.9,98.1,96.2,98.7,101.2,103.0,100.9,101.0,100.5,99.2,97.5,95.8,93.5,94.7,92.1,90.5,88.5,89.9,90.5,91.5,90.0,89.5,91.5,93.0,94.9,95.7,97.0,96.9,97.7,96.2,97.9,99.1,99.8,99.0,100.4,99.7,98.2,100.4,94.7,93.6,90.5,91.4,90.7,89.7,90.6,92.0,92.9,94.7,93.8,94.6,95.7,96.7,96.2,95.1,96.3,97.5,98.3,100.7,101.7,102.2,104.9,108.0,109.0,112.0,110.2,104.5,101.8,103.5,102.2,104.5,105.2,103.2,104.7,105.8,104.0,102.5,101.4,103.3,104.6,105.1,103.5,106.1,107.0,107.5,106.2,105.0,104.2,106.2,107.8,106.5,104.2,103.5,104.8,106.2,106.5,105.2,104.8,105.5,106.2,105.8,107.0,106.5,105.8,104.5,105.2,106.0,106.5,105.5,104.8,105.5,106.2,106.0,105.8,105.2,105.8,106.2],
+  'EM vs DM ex-US Rel. Return':[0,2,-1,3,5,2,-2,-3,1,3,4,-1,-2,1,4,6,3,2,4,5,3,-1,-3,2,4,3,1,-2,-4,-1,2,4,3,-1,-3,-5,-8,-5,-3,-2,-4,-2,4,6,8,10,8,6,4,3,2,-1,-3,-4,-6,-4,-2,-1,-3,-5,-8,-10,-12,-9,-7,-5,-3,-1,-4,-6,-8,-5,-3,-1,0,2,1,-1,-3,-1,1,3,2,0,-2,-1,1,3,4,2,0,-1,1,3,5,3,1,0,2,4,3,1,-1,0,2,4,3,1,0,2,4,3,1,0,2,4,5,3,1,2,4,5],
+  'Growth vs Value Rel. Return':[0,1,-1,2,4,5,3,2,4,5,6,4,3,5,6,8,6,5,7,8,9,7,6,8,9,8,6,5,7,8,10,8,7,9,10,12,11,9,8,10,5,3,2,4,10,12,14,12,10,12,14,12,10,8,6,4,2,0,-2,-4,-6,-8,-5,-3,-1,0,-2,-4,-2,0,2,1,-1,0,2,4,3,1,2,4,5,3,2,4,5,3,1,3,5,6,4,2,4,6,7,5,3,5,7,8,6,4,6,8,9,7,5,6,8,9,7,5,6,8,9,7,5,7,9,10,8,6],
+  'IG OAS (bps)':[130,125,118,112,108,103,99,102,110,107,102,97,92,88,83,80,77,75,73,71,69,80,77,70,68,72,75,82,88,93,98,88,82,78,84,89,260,185,130,116,110,104,98,93,88,83,79,82,85,80,77,82,86,81,78,76,73,76,79,82,83,85,92,102,109,100,95,102,109,99,96,91,87,90,93,88,84,81,84,89,84,81,78,75,80,83,86,83,80,77,74,78,82,86,83,80,77,81,85,82,79,82,86,80,78,83,87,82,80,84,88,83,80,77,81,86,82,80,85,80,78,82],
+  'Fed Funds Rate (%)':[0.38,0.38,0.38,0.38,0.5,0.5,0.42,0.42,0.42,0.66,0.91,0.66,0.66,0.66,0.91,1.0,1.16,1.16,1.16,1.41,1.41,1.41,1.41,1.91,1.91,1.91,2.0,2.0,2.18,2.18,2.18,2.18,2.18,2.18,2.45,2.45,2.45,2.45,2.45,2.45,0.65,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.06,0.06,0.06,0.06,0.06,0.06,0.06,0.06,0.06,0.08,0.08,0.08,0.08,0.33,0.83,1.58,2.33,3.08,3.83,4.33,4.58,4.58,4.58,4.58,4.58,4.58,4.83,5.08,5.33,5.33,5.33,5.33,5.33,5.33,5.33,5.33,5.33,5.33,5.33,5.33,5.33,5.08,4.83,4.58,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33,4.33]
+};
+
+function drawChart(data, canvasId, color){
+  var canvas=document.getElementById(canvasId);if(!canvas)return;
+  var dpr=window.devicePixelRatio||1;
+  canvas.width=canvas.offsetWidth*dpr||800;canvas.height=canvas.height*dpr;
+  var ctx=canvas.getContext('2d');
+  var W=canvas.width/dpr,H=canvas.height/dpr;
+  ctx.scale(dpr,dpr);
+  ctx.fillStyle='#0f172a';ctx.fillRect(0,0,W,H);
+  var pad={l:48,r:16,t:16,b:36};
+  var cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+  var mn=Math.min.apply(null,data),mx=Math.max.apply(null,data),rng=mx-mn||1;
+  var n=data.length;
+  // Grid
+  for(var gi=0;gi<5;gi++){
+    var gy=pad.t+ch*gi/4;
+    ctx.strokeStyle='#1e293b';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(pad.l,gy);ctx.lineTo(pad.l+cw,gy);ctx.stroke();
+    ctx.fillStyle='#475569';ctx.font='9px sans-serif';ctx.textAlign='right';
+    ctx.fillText((mx-rng*gi/4).toFixed(1),pad.l-3,gy+4);
+  }
+  // Year ticks
+  for(var mi=0;mi<MONTHS.length;mi+=12){
+    var mx2=pad.l+mi/(n-1)*cw;
+    ctx.fillStyle='#334155';ctx.font='9px sans-serif';ctx.textAlign='center';
+    ctx.fillText("'"+MONTHS[mi].split("'")[1],mx2,H-pad.b+12);
+    ctx.strokeStyle='#1e3a5f';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(mx2,pad.t);ctx.lineTo(mx2,pad.t+ch);ctx.stroke();
+  }
+  // Zero line
+  if(mn<0&&mx>0){var zy=pad.t+(mx/rng)*ch;ctx.strokeStyle='#334155';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(pad.l,zy);ctx.lineTo(pad.l+cw,zy);ctx.stroke();ctx.setLineDash([]);}
+  // Fill
+  var grad=ctx.createLinearGradient(0,pad.t,0,pad.t+ch);
+  grad.addColorStop(0,(color||'#3b82f6').replace(')',',0.22)').replace('rgb','rgba').replace('#3b82f6','rgba(59,130,246,0.22)'));
+  grad.addColorStop(1,'rgba(59,130,246,0)');
+  ctx.beginPath();
+  data.forEach(function(v,i){var x=pad.l+i/(n-1)*cw,y=pad.t+(mx-v)/rng*ch;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.lineTo(pad.l+cw,pad.t+ch);ctx.lineTo(pad.l,pad.t+ch);ctx.closePath();
+  ctx.fillStyle=grad;ctx.fill();
+  // Line
+  ctx.beginPath();ctx.strokeStyle=color||'#3b82f6';ctx.lineWidth=2;ctx.lineJoin='round';
+  data.forEach(function(v,i){var x=pad.l+i/(n-1)*cw,y=pad.t+(mx-v)/rng*ch;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.stroke();
+  // Last dot
+  var lv=data[data.length-1],lx=pad.l+cw,ly=pad.t+(mx-lv)/rng*ch;
+  ctx.beginPath();ctx.arc(lx,ly,4,0,Math.PI*2);ctx.fillStyle='#93c5fd';ctx.fill();
+}
+
+function renderHistBtns(){
+  var el=document.getElementById('histBtns');if(!el)return;
+  var html='';
+  Object.keys(HIST).forEach(function(k){
+    var a=k===currentHistMetric;
+    html+='<button onclick="selectHist(\''+k+'\')" style="background:'+(a?'#1d4ed8':'#1e293b')+';border:1px solid '+(a?'#3b82f6':'#334155')+';color:'+(a?'#fff':'#94a3b8')+';padding:3px 9px;border-radius:5px;font-size:10px;cursor:pointer">'+k+'</button>';
+  });
+  el.innerHTML=html;
+}
+
+function selectHist(k){currentHistMetric=k;renderHistBtns();setTimeout(function(){drawChart(HIST[k],'histCanvas','#3b82f6');},40);}
+
+function drawSecondaryCharts(){
+  // Valuation Z composite: CAPE (inverted) + real yield (negative more bullish for equity val)
+  var cape=HIST['CAPE (Shiller P/E)'],ryl=HIST['10Y TIPS Real Yield'];
+  var vz=cape.map(function(c,i){return (-(c-30)/5+(-(ryl[i]-1.0)/0.8))/2;});
+  var vix=HIST['VIX Level'];
+  var sz=vix.map(function(v){return -(v-19)/7;});
+  HIST['Valuation Z (Composite)']=vz;HIST['Sentiment Z (Composite)']=sz;
+  setTimeout(function(){drawChart(vz,'valCanvas','#f59e0b');},60);
+  setTimeout(function(){drawChart(sz,'sentCanvas','#8b5cf6');},80);
+}
+
+// ═══════════════════════════════════════════════════════
+// INDICATORS
+// ═══════════════════════════════════════════════════════
+var IND_SORT={col:'absz',dir:1};
+function renderIndicators(sortCol,sortDir){
+  if(sortCol!==undefined){IND_SORT.col=sortCol;IND_SORT.dir=sortDir;}
+  var tbody=document.getElementById('indBody');if(!tbody)return;
+  var catCol={F:'#3b82f6',S:'#8b5cf6',V:'#f59e0b',M:'#10b981'};
+  var rows=SIGNALS.map(function(s){
+    return {s:s, z:SIG_STATE[s.id], dim:DIMS.find(function(x){return x.id===s.dimId;})};
+  });
+  rows.sort(function(a,b){
+    var av,bv;
+    if(IND_SORT.col==='z'){av=a.z;bv=b.z;return IND_SORT.dir*(bv-av);}
+    if(IND_SORT.col==='absz'){av=Math.abs(a.z);bv=Math.abs(b.z);return IND_SORT.dir*(bv-av);}
+    if(IND_SORT.col==='name'){return IND_SORT.dir*(a.s.name<b.s.name?-1:1);}
+    if(IND_SORT.col==='dim'){return IND_SORT.dir*(a.dim.label<b.dim.label?-1:1);}
+    if(IND_SORT.col==='cat'){return IND_SORT.dir*(a.s.cat<b.s.cat?-1:1);}
+    return 0;
+  });
+  var html='';
+  rows.forEach(function(item){
+    var s=item.s, z=item.z, d=item.dim;
+    var cc=catCol[s.cat]||'#64748b';
+    var lv=isLive(s.id);
+    var zCol=z>0?'#22c55e':z<0?'#ef4444':'#64748b';
+    // Favored asset column
+    var favored, vs, favCol;
+    if(z>0.3){favored=d.bull;vs=d.bear;favCol='#22c55e';}
+    else if(z<-0.3){favored=d.bear;vs=d.bull;favCol='#ef4444';}
+    else{favored=null;}
+    var favHtml=favored
+      ?'<span style="font-size:10px;font-weight:700;color:'+favCol+'">'+favored+'</span>'+
+        '<span style="font-size:9px;color:#475569"> vs </span>'+
+        '<span style="font-size:9px;color:#64748b">'+vs+'</span>'
+      :'<span style="font-size:9px;color:#334155">—</span>';
+    // Reading
+    var rd=READINGS[s.id]||{};
+    var rdHtml=rd.val
+      ?'<div style="font-size:11px;font-weight:600;color:#e2e8f0">'+rd.val+'</div>'+
+        '<div style="font-size:9px;color:#475569">'+(lv?'<span style="color:#10b981">⚡</span> ':'')+( rd.asOf||'')+'</div>'
+      :'<span style="font-size:9px;color:#334155">—</span>';
+    html+='<tr>'+
+      '<td><div style="font-weight:600;font-size:11px">'+s.name+'</div>'+
+           '<div style="font-size:10px;color:#475569;margin-top:1px">'+s.desc+'</div></td>'+
+      '<td style="font-size:10px;color:#64748b;white-space:nowrap">'+d.label+'</td>'+
+      '<td><span style="background:'+cc+';color:#fff;padding:1px 5px;border-radius:3px;font-size:9px;font-weight:700">'+s.cat+'</span></td>'+
+      '<td style="font-weight:700;font-size:11px;color:'+zCol+'">'+(z>=0?'+':'')+z.toFixed(2)+'σ</td>'+
+      '<td>'+favHtml+'</td>'+
+      '<td>'+rdHtml+'</td>'+
+      '<td style="font-size:9px">'+(lv?'<span style="color:#10b981;font-weight:700">⚡ Live</span>':'<span style="color:#475569">Manual</span>')+'</td>'+
+      '<td style="font-size:9px;color:#475569">'+s.src+'</td>'+
+      '</tr>';
+  });
+  tbody.innerHTML=html;
+  var srch=document.getElementById('indSearch');
+  if(srch&&!srch._bound){
+    srch._bound=true;
+    srch.addEventListener('input',function(){
+      var q=this.value.toLowerCase();
+      Array.from(tbody.querySelectorAll('tr')).forEach(function(r){
+        r.style.display=r.textContent.toLowerCase().indexOf(q)>-1?'':'none';
+      });
+    });
+  }
+}
+function sortInd(col){
+  var newDir=IND_SORT.col===col?-IND_SORT.dir:1;
+  renderIndicators(col,newDir);
+}
+
+// ═══════════════════════════════════════════════════════
+// ASSET CLASS VIEWS (horizon-sensitive insights)
+// ═══════════════════════════════════════════════════════
+var AC_INS={
+  'sb':{'3m':'Tactical: momentum and sentiment support equities. AAII and fund flows constructive. OW equities vs bonds 3M.',
+        '6m':'ISM trajectory supports equities over bonds. Earnings revision cycle positive. Credit spreads contained.',
+        '1y':'12M EPS cycle aligns with ISM trajectory. Mid-expansion = equity sweet spot. Watch yield curve inversion for cycle turn.',
+        '3y':'Valuation increasingly dominant. CAPE elevated but ERP still positive. Balanced equity/duration barbell at 3Y.',
+        '5y':'Starting CAPE explains ~60% of 5Y equity returns (Shiller). Elevated CAPE implies below-average real returns ahead.',
+        '10y':'CAPE at 32x implies ~3-5% real equity returns 10Y (Shiller). Bonds competitive if inflation normalizes.'},
+  'us':{'3m':'US EPS revisions ahead of international. USD positive. Maintain US OW tactically.',
+        '6m':'US activity composite above G7. Revision differential supports 6M US OW. P/E premium a longer-term risk.',
+        '1y':'Cyclical earnings advantage favors US 1Y. But 60%+ P/E premium vulnerable to rotation trigger.',
+        '3y':'US/international P/E premiums historically mean-revert over 3–5Y. Gradually increase international allocation.',
+        '5y':'US structural premium appears unsustainable at 5Y. EU and Japan offer mean-reversion alpha at current valuations.',
+        '10y':'MSCI EAFE CAPE (14x) vs US CAPE (32x) implies significantly better international 10Y return outlook.'},
+  'gv':{'3m':'Growth momentum and fund flows support growth factor short-term. Rate environment stabilizing.',
+        '6m':'Earnings revision breadth favoring growth sectors. AI-driven capex cycle supports growth 6M.',
+        '1y':'Rate inflection and earnings delivery key for growth. If rates fall 100bps, growth outperforms significantly.',
+        '3y':'At 3Y, valuation argues for value mean-reversion. Growth P/E premium historically compresses over full cycles.',
+        '5y':'Structural growth themes (AI, energy transition) support premium. But starting P/E matters significantly.',
+        '10y':'Long-run: value factor premium well-documented (Fama-French). Growth outperforms if premium is justified by earnings delivery.'},
+  'gc':{'3m':'PMI surprise positive, VIX contango. Cyclicals historically outperform 3–6M post ISM uptick.',
+        '6m':'Credit impulse turning positive. Earnings breadth constructive. History: cyclicals lead 6–9M after credit impulse.',
+        '1y':'Mid-expansion = sweet spot for cyclicals. Monitor HY spreads and PMI for late-cycle signals.',
+        '3y':'Quality cyclicals (strong balance sheets) preferred as cycle matures. Avoid commodity cyclicals near peak.',
+        '5y':'Structural growth theme more important than cyclical at 5Y. AI infrastructure, green energy, healthcare innovation.',
+        '10y':'Secular structural trends dominate. AI, energy transition, longevity. These transcend cyclical dynamics.'},
+  'sc':{'3m':'Small cap momentum negative. Credit conditions mixed. Avoid aggressive small cap OW near-term.',
+        '6m':'NFIB and credit conditions are 6M leading indicators. Watch for lending standards turn.',
+        '1y':'Small cap premium emerges when credit loosens, PMI >52, relative PE at discount. Conditions mixed.',
+        '3y':'Small cap discount to large cap extreme. Value-oriented: gradually build small cap over 3Y.',
+        '5y':'Size premium documented over 5Y (Fama-French). Current discount makes this compelling.',
+        '10y':'Small cap factor premium well-documented at 10Y. Most pronounced when starting valuations attractive.'},
+  'du':{'3m':'Fed cutting path priced. 3M: duration can rally on soft data. Watch core PCE prints.',
+        '6m':'Disinflation path supports duration. Each 25bps cut adds ~2% to long bond total return.',
+        '1y':'If Fed cuts 100bps over 18M (as priced), long duration delivers meaningful capital gain + carry.',
+        '3y':'Real yield normalization drives duration 3Y. Neutral real rate ~0.5-0.75%. Current 2.1% = moderately attractive entry.',
+        '5y':'Long duration convexity and inflation hedge compound positively over 5Y in falling rate environment.',
+        '10y':'Bond 10Y return almost entirely explained by starting yield. Current 4.3% nominal = ~2.3% real. Competitive vs equity.'},
+  'cr':{'3m':'HY carry attractive. Default rates well-behaved. Short-term: OW HY for carry, 330bps pickup.',
+        '6m':'Default cycle benign. Interest coverage comfortable. HY offers attractive carry.',
+        '1y':'Credit cycle supportive. Leverage at 4.2x bears watching. Prefer BB-rated over CCC.',
+        '3y':'Credit cycle: watch leverage increases as refinancing at higher rates impacts coverage. Upgrade quality.',
+        '5y':'Long-run HY total return driven by carry minus spread widening. 330bps current spread = moderate cushion.',
+        '10y':'Long-run HY default rate 4.5%, recovery 40%. Implied annual loss ~2.7%. 330bps spread = modest compensation.'},
+  'em':{'3m':'USD headwind limits EM near-term. Wait for USD reversal. China PMI key 3M catalyst.',
+        '6m':'EM earnings revisions positive. Commodity supportive. USD at tactical resistance. Opportunity building.',
+        '1y':'EM CAPE vs DM ex-US: 12x vs 14x vs US 32x. Contrarian opportunity if USD softens and global PMI holds.',
+        '3y':'EM mean-reversion thesis strongest 3–5Y. India and Southeast Asia structural growth engines.',
+        '5y':'EM 5Y return outlook superior to DM at current CAPE levels (Research Affiliates, Shiller). Key risk: USD secular trend.',
+        '10y':'EM at 10Y: demographic dividend (India, SEA), commodity (LatAm, MENA), tech catch-up. Compelling secular case.'},
+  'el':{'3m':'USD headwind currently favors hard currency EM bonds short-term. EMLC carry attractive but FX risk elevated.',
+        '6m':'If USD tops out, EMLC can outperform significantly on both carry and FX. Key binary decision point.',
+        '1y':'EM real yields above US real yields at 1Y horizon supports EMLC if USD stabilizes.',
+        '3y':'At 3Y, EM local currency should benefit from USD mean-reversion and EM growth premium.',
+        '5y':'Structural case for EMLC: EM central banks have credibility, EM real yields attractive, demographic support.',
+        '10y':'Long-run EM local currency bond returns driven by real yield differential and EM currency appreciation trend.'},
+  'ca':{'3m':'Inventory below 5Y average. Supply disruptions persist. Short-term commodity momentum positive.',
+        '6m':'Global PMI above 50 = demand support. Energy transition demand for copper, lithium accelerating.',
+        '1y':'Commodity supercycle narrative: energy transition + underinvestment. CRB/BCOM 1Y momentum constructive.',
+        '3y':'Structural commodity demand: energy transition (IEA: 3x copper demand by 2030). Supply constrained by underinvestment.',
+        '5y':'Energy transition is the defining 5Y commodity theme: copper, lithium, nickel, uranium.',
+        '10y':'Real assets deliver inflation-matching returns over 10Y cycles. Valuable secular diversifier.'},
+  'uv':{'3m':'USD carry support from rate differential. 3M momentum positive. Near-term USD strength continues.',
+        '6m':'Rate differential driving USD 6M. Watch for top in USD as cut expectations mature.',
+        '1y':'At 1Y, USD overvaluation vs PPP and large trade deficit create vulnerability. USD positioning crowded.',
+        '3y':'REER significantly overvalued vs PPP. Trade deficit structural headwind. USD expected to mean-revert at 3Y.',
+        '5y':'Long-run PPP is the best 5Y USD predictor. Current REER suggests USD 10–15% overvalued on structural basis.',
+        '10y':'USD at 10Y: determined by productivity differentials, current account, and reserve currency dynamics.'},
+  'av':{'3m':'VIX below 20 supports vol-selling. Variance risk premium elevated. Carry-oriented alts attractive.',
+        '6m':'MOVE elevated = rate uncertainty. Multi-strategy funds with rates trading compelling.',
+        '1y':'Managed futures: positive carry in energy, rates, FX. Correlation regime shifting to diversifying.',
+        '3y':'Alternative risk premia (carry, momentum, value across assets) deliver over 3Y.',
+        '5y':'Real asset and infrastructure alternatives compound with inflation protection. Private credit at premium yield.',
+        '10y':'Low-correlated return streams (trend-following, private equity, real assets) enhance Sharpe ratio at 10Y.'}
+};
+
+function renderAssetClassViews(){
+  var el=document.getElementById('acGrid');if(!el)return;
+  var lbl=document.getElementById('acHzLbl');if(lbl)lbl.textContent=hz().label;
+  var html='';
+  DIMS.forEach(function(d){
+    var o=owuw(d.id),z=o.s,conf=confLevel(z);
+    var ins=(AC_INS[d.id]||{})[currentHz]||'See signal editor for details.';
+    var sigs=SIGNALS.filter(function(s){return s.dimId===d.id;});
+    html+='<div class="ac-card"><div class="ac-title">'+d.label+'</div>'+
+      '<div class="ac-ow" style="color:'+o.col+'">OW '+o.ow+' / UW '+o.uw+'<span style="font-size:10px;color:'+conf.col+';margin-left:6px">'+conf.label+'</span></div>'+
+      '<div style="font-size:11px;color:#94a3b8;line-height:1.5;margin-bottom:8px">'+ins+'</div>';
+    sigs.forEach(function(s){
+      var mz=SIG_STATE[s.id],mc=mz>0?'#22c55e':mz<0?'#ef4444':'#64748b';
+      var cc={F:'#3b82f6',S:'#8b5cf6',V:'#f59e0b',M:'#10b981'}[s.cat]||'#64748b';
+      var lv=isLive(s.id)?'⚡':'';
+      html+='<div class="ac-mrow"><span style="color:#94a3b8">'+lv+s.name+'</span>'+
+        '<span style="display:flex;align-items:center;gap:4px"><span style="background:'+cc+';color:#fff;font-size:8px;font-weight:700;padding:1px 3px;border-radius:2px">'+s.cat+'</span>'+
+        '<span style="font-weight:700;font-size:11px;color:'+mc+'">'+(mz>=0?'+':'')+mz.toFixed(1)+'σ</span></span></div>';
+    });
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════════════
+// METHODOLOGY
+// ═══════════════════════════════════════════════════════
+function renderMethodology(){
+  var hzKeys=['3m','6m','1y','3y','5y','10y'];
+  var tbody=document.getElementById('methHzBody');
+  if(tbody){
+    var rows='';
+    hzKeys.forEach(function(k){
+      var h=HORIZONS[k],t=h.wF+h.wS+h.wV+h.wM;
+      var dom=['F:'+h.wF,'S:'+h.wS,'V:'+h.wV,'M:'+h.wM].sort(function(a,b){return parseInt(b.split(':')[1])-parseInt(a.split(':')[1]);})[0].split(':')[0];
+      var domLabel={F:'Fundamental',S:'Sentiment',V:'Valuation',M:'Momentum'}[dom];
+      rows+='<tr><td style="color:#60a5fa;font-weight:600">'+h.label+'</td>'+
+        '<td>'+(h.wF/t*100).toFixed(0)+'%</td><td>'+(h.wS/t*100).toFixed(0)+'%</td>'+
+        '<td>'+(h.wV/t*100).toFixed(0)+'%</td><td>'+(h.wM/t*100).toFixed(0)+'%</td>'+
+        '<td style="color:#f59e0b;font-weight:600">'+domLabel+'</td><td style="font-size:9px;color:#475569">'+h.acad+'</td></tr>';
+    });
+    tbody.innerHTML=rows;
+  }
+  var el=document.getElementById('methDims');if(!el)return;
+  var html='';
+  var catCol={F:'#3b82f6',S:'#8b5cf6',V:'#f59e0b',M:'#10b981'};
+  var catAcad={F:'Fama & French (1989), Campbell & Shiller (1988)',S:'Baker & Wurgler (2006), AAII, fund flows',V:'Shiller (1981), Fama & French (1988), CAPE',M:'Jegadeesh & Titman (1993), Asness et al. (2013)'};
+  DIMS.forEach(function(d){
+    var sigs=SIGNALS.filter(function(s){return s.dimId===d.id;});
+    html+='<div style="margin-bottom:18px"><div style="font-size:12px;font-weight:700;color:#f1f5f9;margin-bottom:6px">'+d.label+'<span style="font-size:10px;color:#475569;font-weight:400;margin-left:8px">Bull: '+d.bull+' | Bear: '+d.bear+'</span></div>'+
+      '<table class="meth-table"><thead><tr><th>Indicator</th><th>Cat</th><th>FRED</th><th>Academic Basis</th><th>Sources</th></tr></thead><tbody>';
+    sigs.forEach(function(s){
+      html+='<tr><td><div style="font-weight:600;font-size:11px;color:#e2e8f0">'+s.name+'</div><div style="font-size:10px;color:#475569">'+s.desc+'</div></td>'+
+        '<td><span style="background:'+catCol[s.cat]+';color:#fff;padding:1px 5px;border-radius:3px;font-size:9px;font-weight:700">{F/S/V/M}'.replace('{F/S/V/M}',s.cat)+'</span></td>'+
+        '<td style="font-size:9px;color:'+(s.fredId?'#10b981':'#475569')+'">'+(s.fredId||'Manual')+'</td>'+
+        '<td style="font-size:10px;color:#64748b">'+catAcad[s.cat]+'</td>'+
+        '<td style="font-size:9px;color:#475569">'+s.src+'</td></tr>';
+    });
+    html+='</tbody></table></div>';
+  });
+  el.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════════════
+// MAIN CONTROLS
+// ═══════════════════════════════════════════════════════
+function refreshAll(){
+  buildHeadline();renderScorecard();renderConviction();
+  renderPortfolios();renderHeatmap();renderHzWeights();
+  renderAssetClassViews();renderSignals();
+}
+
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tabs button').forEach(function(b){b.classList.remove('active');});
+  var panel=document.getElementById('tab-'+id);if(panel)panel.classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(id==='history'){setTimeout(function(){
+    if(!currentHistMetric)currentHistMetric=Object.keys(HIST)[0];
+    renderHistBtns();
+    drawChart(HIST[currentHistMetric],'histCanvas','#3b82f6');
+    drawSecondaryCharts();
+  },60);}
+  if(id==='indicators')renderIndicators();
+  if(id==='methodology')renderMethodology();
+}
+
+function setHz(k,btn){
+  currentHz=k;
+  document.querySelectorAll('.hz-btn').forEach(function(b){b.classList.remove('active');});
+  if(btn)btn.classList.add('active');
+  var rat=document.getElementById('hzRat');
+  if(rat)rat.textContent=HORIZONS[k].rat.substring(0,95)+'…';
+  refreshAll();
+}
+
+window.addEventListener('load',function(){
+  currentHistMetric=Object.keys(HIST)[0];
+  var rat=document.getElementById('hzRat');
+  if(rat)rat.textContent=HORIZONS[currentHz].rat.substring(0,95)+'…';
+  renderHistBtns();
+  renderMethodology();
+  refreshAll();
+});
+</script>
+</body></html>
